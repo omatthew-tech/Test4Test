@@ -46,6 +46,36 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+it("guides a new visitor from sign-in to signup without silently creating an account", async () => {
+  backend.send.mockResolvedValue({
+    error: { code: "otp_disabled", message: "Signups not allowed for otp", status: 422 },
+  });
+  await mount();
+  await act(async () => {
+    await expect(app.requestOtp("new@example.test", { intent: "sign_in" })).rejects.toThrow(
+      "Check your email address, or choose Sign up if you're new to Test4Test.",
+    );
+  });
+  expect(backend.send).toHaveBeenCalledWith({
+    email: "new@example.test",
+    options: { shouldCreateUser: false },
+  });
+  expect(getStoredOtpChallenge()).toBeNull();
+});
+
+it("preserves a real signup-disabled error in the registration flow", async () => {
+  backend.send.mockResolvedValue({
+    error: { code: "otp_disabled", message: "Signups not allowed for otp", status: 422 },
+  });
+  await mount();
+  await act(async () => {
+    await expect(app.requestOtp("new@example.test", { intent: "founder_signup" })).rejects.toThrow(
+      "Signups not allowed for otp",
+    );
+  });
+  expect(getStoredOtpChallenge()).toBeNull();
+});
+
 it("does not save a failed send as a challenge and allows a fresh user retry", async () => {
   backend.send
     .mockResolvedValueOnce({

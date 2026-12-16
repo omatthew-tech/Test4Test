@@ -1,0 +1,1 @@
+import{t as e}from"./Layout-Dq8wZeAG.js";import{nt as t,rt as n}from"./index-Qc4M1Xrk.js";var r=n();function i(){return(0,r.jsx)(e,{title:`Page not found`,eyebrowLabel:`404`,description:`The page you're looking for doesn't exist.`,headerAlignment:`center`,actions:(0,r.jsx)(t,{to:`/`,children:`Go to homepage`}),children:null})}export{i as NotFoundPage};

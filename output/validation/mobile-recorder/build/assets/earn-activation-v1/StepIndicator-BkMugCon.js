@@ -1,0 +1,1 @@
+import{l as e,rt as t}from"./index-Qc4M1Xrk.js";var n=t();function r({steps:t,currentStep:r}){let i=t.map((e,t)=>({id:String(t),label:e}));return(0,n.jsx)(e,{steps:i,currentStep:String(r),variant:`numbers-only`})}export{r as t};

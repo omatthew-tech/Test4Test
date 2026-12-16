@@ -1,8 +1,8 @@
 /* Generated from design-system/tokens/source/tokens.json.
- * Source SHA-256: 20dc32da0c6285748c7a69c1218af52dc4e3920c134df5cf60c8b45f0b519f70
+ * Source SHA-256: 8355655f2362a8c9b510f08b5980372975884a73ecaf650024241f2d351a1b4c
  * Do not edit manually.
  */
-export const tokenSourceHash = "20dc32da0c6285748c7a69c1218af52dc4e3920c134df5cf60c8b45f0b519f70" as const;
+export const tokenSourceHash = "8355655f2362a8c9b510f08b5980372975884a73ecaf650024241f2d351a1b4c" as const;
 
 export const tokens = {
   "component.button.primary.background.default": {
@@ -1569,6 +1569,48 @@ export const tokens = {
       ],
       "alpha": 1,
       "hex": "#007BAE"
+    }
+  },
+  "semantic.color.premium.accent": {
+    "type": "color",
+    "value": "#976300",
+    "dtcgValue": {
+      "colorSpace": "srgb",
+      "components": [
+        0.592157,
+        0.388235,
+        0
+      ],
+      "alpha": 1,
+      "hex": "#976300"
+    }
+  },
+  "semantic.color.premium.accent-strong": {
+    "type": "color",
+    "value": "#7C5000",
+    "dtcgValue": {
+      "colorSpace": "srgb",
+      "components": [
+        0.486275,
+        0.313725,
+        0
+      ],
+      "alpha": 1,
+      "hex": "#7C5000"
+    }
+  },
+  "semantic.color.premium.surface": {
+    "type": "color",
+    "value": "#FFF4D6",
+    "dtcgValue": {
+      "colorSpace": "srgb",
+      "components": [
+        1,
+        0.956863,
+        0.839216
+      ],
+      "alpha": 1,
+      "hex": "#FFF4D6"
     }
   },
   "semantic.color.status.danger": {

@@ -22,6 +22,7 @@ import {
   EarnTestCard,
   type EarnTestCardBadge,
   IconButton,
+  LoadingIndicator,
   Progress,
   Surface,
   Toast,
@@ -1722,9 +1723,7 @@ function EarnPageContent() {
           </div>
         ) : isShowingInitialEarnLoad ? (
           <Surface as="section">
-            <div className="empty-state">
-              <h3>Loading tests...</h3>
-            </div>
+            <LoadingIndicator label="Loading tests…" />
           </Surface>
         ) : (
           <Surface as="section">
@@ -1933,13 +1932,13 @@ function EarnVisibilityPanel({
   );
   const rankValue = !summary ? "..." : hasLiveTest && summary.rank ? `#${summary.rank}` : "--";
   const rankDetail = !summary
-    ? "Loading Rank"
+    ? null
     : hasLiveTest && summary.rank
       ? null
       : hasLiveTest
         ? "Not visible on Earn right now"
         : "Submit an app to earn a Rank";
-  const appName = summary?.productName ?? (summary ? "No live test" : "Loading your visibility");
+  const appName = summary?.productName ?? (summary ? "No live test" : null);
   const liveSubmissionId = summary?.submissionId ?? null;
   const testBackValue = !summary
     ? "..."
@@ -1972,9 +1971,7 @@ function EarnVisibilityPanel({
   return (
     <Surface as="section" tone="raised" padding="none" className="earn-visibility">
       <div className="earn-visibility__app-bar">
-        <div className="earn-visibility__app-name">
-          <h2>{appName}</h2>
-        </div>
+        <div className="earn-visibility__app-name">{appName ? <h2>{appName}</h2> : null}</div>
         {hasLiveTest && liveSubmissionId ? (
           <div className="earn-visibility__app-actions">
             <Button

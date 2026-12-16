@@ -1,4 +1,10 @@
-import { IconButton, Link as DesignSystemLink, StarRatingDisplay } from "@test4test/design-system";
+import {
+  Button,
+  IconButton,
+  LoadingIndicator,
+  Link as DesignSystemLink,
+  StarRatingDisplay,
+} from "@test4test/design-system";
 import { createStarRatingCards } from "../testing/starRatingFixtures";
 import { isRevisionRating, canReviseFeedback, compareSubmittedRatings } from "../lib/starRatings";
 import { useEffect, useMemo, useState } from "react";
@@ -325,22 +331,22 @@ export function SubmissionsPage() {
         <h1 className="ds-sr-only">Submitted reviews</h1>
         <Surface className="earn-controls submissions-switcher">
           <div className="results-toggle" role="group" aria-label="Feedback view">
-            <button
+            <Button
               type="button"
-              className={`results-toggle__button${viewMode === "all" ? " results-toggle__button--active" : ""}`}
+              variant={viewMode === "all" ? "primary" : "secondary"}
               onClick={() => setViewMode("all")}
               aria-pressed={viewMode === "all"}
             >
               All Feedback
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className={`results-toggle__button${viewMode === "favorites" ? " results-toggle__button--active" : ""}`}
+              variant={viewMode === "favorites" ? "primary" : "secondary"}
               onClick={() => setViewMode("favorites")}
               aria-pressed={viewMode === "favorites"}
             >
               Favorites
-            </button>
+            </Button>
           </div>
         </Surface>
 
@@ -386,10 +392,10 @@ export function SubmissionsPage() {
 
         {isLoadingCards || isLoadingFavorites ? (
           <Surface>
-            <div className="empty-state">
-              <h3>Loading your submissions</h3>
-              <p>Pulling together your submitted tests and their latest ratings.</p>
-            </div>
+            <LoadingIndicator
+              label="Loading your submissions"
+              description="Pulling together your submitted tests and their latest ratings."
+            />
           </Surface>
         ) : loadError ? (
           <Surface>
@@ -426,13 +432,9 @@ export function SubmissionsPage() {
               <p>
                 Click the bookmark on any submission card to save it here for quick access later.
               </p>
-              <button
-                type="button"
-                className="button button--secondary"
-                onClick={() => setViewMode("all")}
-              >
+              <Button type="button" variant="secondary" onClick={() => setViewMode("all")}>
                 View all submissions
-              </button>
+              </Button>
             </div>
           </Surface>
         ) : (

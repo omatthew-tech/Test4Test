@@ -53,25 +53,23 @@ export function TesterLandingPage() {
                   <strong>$186.50</strong>
                 </div>
 
-                <svg
-                  className={styles.earningsChart}
-                  viewBox="0 0 360 120"
-                  role="img"
-                  aria-label="Example upward earnings chart"
-                >
-                  <path
-                    className={styles.earningsChartFill}
-                    d="M8 92 C42 70 72 64 96 82 S148 88 178 65 S238 54 268 46 S318 18 352 20 L352 116 L8 116 Z"
-                  />
-                  <path
-                    d="M8 92 C42 70 72 64 96 82 S148 88 178 65 S238 54 268 46 S318 18 352 20"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeLinecap="round"
-                    strokeWidth="4"
-                  />
-                  <circle cx="352" cy="20" r="8" fill="currentColor" />
-                </svg>
+                <figure className={styles.earningsIllustration}>
+                  <svg className={styles.earningsChart} viewBox="0 0 360 120" aria-hidden="true">
+                    <path
+                      className={styles.earningsChartFill}
+                      d="M8 92 C42 70 72 64 96 82 S148 88 178 65 S238 54 268 46 S318 18 352 20 L352 116 L8 116 Z"
+                    />
+                    <path
+                      d="M8 92 C42 70 72 64 96 82 S148 88 178 65 S238 54 268 46 S318 18 352 20"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeLinecap="round"
+                      strokeWidth="4"
+                    />
+                    <circle cx="352" cy="20" r="8" fill="currentColor" />
+                  </svg>
+                  <figcaption>Example earnings illustration</figcaption>
+                </figure>
 
                 <div className={styles.earningsStats}>
                   <div>

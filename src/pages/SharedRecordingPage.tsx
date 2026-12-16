@@ -1,6 +1,13 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { Alert, Button, Skeleton, Stack, Surface } from "@test4test/design-system";
+import {
+  Alert,
+  Button,
+  LoadingIndicator,
+  Stack,
+  Surface,
+  VideoPlayer,
+} from "@test4test/design-system";
 import { AppShell } from "../components/Layout";
 import { loadSharedRecording } from "../lib/recordingShare";
 import styles from "./RecordingViewPage.module.css";
@@ -48,23 +55,16 @@ export function SharedRecordingPage() {
           </Alert>
         ) : recording ? (
           <Surface className={styles.playerSurface} padding="none" tone="raised">
-            <video
-              aria-label={`${recording.productName} recording`}
-              className={styles.video}
-              controls
-              playsInline
-              preload="metadata"
+            <VideoPlayer
+              label={`${recording.productName} recording`}
               src={recording.url || undefined}
               title={recording.fileName}
               onError={() => setError("The video could not be played. Try again to reload it.")}
-            >
-              Your browser does not support embedded video playback.
-            </video>
+            />
           </Surface>
         ) : (
-          <div className={styles.playerStatus} role="status" aria-busy="true">
-            <span className="ds-sr-only">Loading recording</span>
-            <Skeleton className={styles.playerSkeleton} />
+          <div className={styles.playerStatus}>
+            <LoadingIndicator label="Loading recording" />
           </div>
         )}
       </Stack>

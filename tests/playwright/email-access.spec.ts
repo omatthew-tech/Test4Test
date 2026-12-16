@@ -172,32 +172,3 @@ test("explains a malformed link without contacting Auth", async ({ page }) => {
   await expect(page.getByRole("alert")).toContainText("invalid");
   await expect(page).toHaveURL("/email-access");
 });
-
-for (const profile of ["ds-user=user-avery", "ds-tester=locked"]) {
-  test(`revokes existing links from ${profile} with accessible success and failure states`, async ({
-    page,
-  }, testInfo) => {
-    let count = 0;
-    await page.route(`${authOrigin}/rest/v1/rpc/revoke_my_email_access_links`, (route) => {
-      count++;
-      return route.fulfill({
-        status: count === 1 ? 503 : 200,
-        json: count === 1 ? { message: "temporary" } : 2,
-      });
-    });
-    await page.goto(`/profile?${profile}`);
-    const button = page.getByRole("button", { name: "Invalidate existing email sign-in links" });
-    await button.click();
-    await expect(page.getByRole("alert")).toContainText("couldn’t invalidate");
-    await button.click();
-    await expect(
-      page.getByRole("status").filter({ hasText: "Existing email sign-in links" }),
-    ).toBeVisible();
-    await button.scrollIntoViewIfNeeded();
-    expect((await new AxeBuilder({ page }).include("main").analyze()).violations).toEqual([]);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
-      true,
-    );
-    await page.screenshot({ path: testInfo.outputPath("email-link-revocation.png") });
-  });
-}

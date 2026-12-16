@@ -1,5 +1,5 @@
 /* Generated from design-system/tokens/source/tokens.json.
- * Source SHA-256: 20dc32da0c6285748c7a69c1218af52dc4e3920c134df5cf60c8b45f0b519f70
+ * Source SHA-256: 8355655f2362a8c9b510f08b5980372975884a73ecaf650024241f2d351a1b4c
  * Do not edit manually.
  */
 :root {
@@ -158,6 +158,9 @@
   --ds-semantic-color-border-strong: #7D8890;
   --ds-semantic-color-border-subtle: #EBEFF2;
   --ds-semantic-color-focus-ring: #007BAE;
+  --ds-semantic-color-premium-accent: #976300;
+  --ds-semantic-color-premium-accent-strong: #7C5000;
+  --ds-semantic-color-premium-surface: #FFF4D6;
   --ds-semantic-color-status-danger: #B83A4B;
   --ds-semantic-color-status-danger-hover: #982C3C;
   --ds-semantic-color-status-danger-tint: #FDECEF;

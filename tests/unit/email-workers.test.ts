@@ -11,6 +11,8 @@ const mocks = vi.hoisted(() => ({
   processReminder: vi.fn(),
   loadShares: vi.fn(),
   processShare: vi.fn(),
+  inspectUnread: vi.fn(),
+  processUnread: vi.fn(),
 }));
 vi.mock("../../supabase/functions/_shared/email-system.ts", () => ({
   corsHeaders: {},
@@ -41,6 +43,11 @@ vi.mock("../../supabase/functions/_shared/report-share-reminders.ts", () => ({
   loadDueReportShareReminders: mocks.loadShares,
   processReportShareReminder: mocks.processShare,
 }));
+vi.mock("../../supabase/functions/_shared/unread-feedback-followups.ts", () => ({
+  unreadFeedbackTemplateKeys: ["unread_feedback_followup_1", "unread_feedback_followup_2"],
+  inspectUnreadFeedbackFollowups: mocks.inspectUnread,
+  processUnreadFeedbackFollowups: mocks.processUnread,
+}));
 const handlers: Array<(request: Request) => Promise<Response>> = [];
 vi.stubGlobal("Deno", {
   env: { get: () => "test-secret" },
@@ -63,6 +70,8 @@ beforeEach(() => {
   mocks.loadFeedback.mockResolvedValue([]);
   mocks.loadReminders.mockResolvedValue([]);
   mocks.loadShares.mockResolvedValue([]);
+  mocks.inspectUnread.mockResolvedValue({ due: 0, review: 0, failed: 0 });
+  mocks.processUnread.mockResolvedValue({ processed: 0, sent: 0, skipped: 0, failed: 0 });
   mocks.processFeedback.mockResolvedValue({ outcome: "sent" });
   mocks.processReminder.mockResolvedValue({ outcome: "sent" });
   mocks.rpc.mockImplementation(async (name: string) => ({
@@ -114,6 +123,22 @@ it("provides an authenticated read-only check without processing notifications",
   expect(mocks.processFeedback).not.toHaveBeenCalled();
   expect(mocks.processReminder).not.toHaveBeenCalled();
   expect(mocks.processShare).not.toHaveBeenCalled();
+  expect(mocks.processUnread).not.toHaveBeenCalled();
+});
+
+it("runs unread feedback follow-ups on the existing scheduled worker", async () => {
+  mocks.processUnread.mockResolvedValue({ processed: 2, sent: 2, skipped: 0, failed: 0 });
+  expect(await (await reminders(request({ unreadFeedbackLimit: 10 }))).json()).toMatchObject({
+    ok: true,
+    processed: 2,
+    unreadFeedback: { sent: 2 },
+  });
+  expect(mocks.processUnread).toHaveBeenCalledWith(expect.anything(), expect.anything(), 10);
+});
+
+it("surfaces unread feedback failures without hiding other reminder results", async () => {
+  mocks.processUnread.mockResolvedValue({ processed: 1, sent: 0, skipped: 0, failed: 1 });
+  expect((await reminders(request())).status).toBe(500);
 });
 
 it("rejects unauthorized delivery and diagnostic requests", async () => {

@@ -53,7 +53,7 @@
 .earningsHeader strong,
 .earningsStats strong,
 .payoutCopy strong {
-  font-family: var(--ds-semantic-typography-family-technical);
+  font-family: var(--ds-semantic-typography-family-body);
   font-variant-numeric: tabular-nums;
 }
 
@@ -77,6 +77,18 @@
 .earningsChart {
   width: 100%;
   color: var(--ds-semantic-color-status-success);
+}
+
+.earningsIllustration {
+  display: grid;
+  gap: var(--ds-semantic-space-stack-sm);
+  margin: var(--ds-semantic-space-zero);
+}
+
+.earningsIllustration figcaption {
+  color: var(--ds-semantic-color-text-secondary);
+  font-size: var(--ds-semantic-typography-caption-size);
+  line-height: var(--ds-semantic-typography-caption-line-height);
 }
 
 .earningsChartFill {
@@ -134,7 +146,7 @@
 .stepNumber {
   grid-column: 1 / -1;
   color: var(--ds-semantic-color-text-link);
-  font-family: var(--ds-semantic-typography-family-technical);
+  font-family: var(--ds-semantic-typography-family-body);
   font-size: var(--ds-semantic-typography-caption-size);
 }
 

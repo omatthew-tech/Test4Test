@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { createStaticServer } from "./serve-static.mjs";
 
 // Own the server in this process so cleanup also works in restricted Windows shells.
-const server = createStaticServer("dist", 4187);
+const server = createStaticServer("dist", 4187, { spaFallback: true });
 await server.listen();
 try {
   process.exitCode = await new Promise((resolve, reject) => {

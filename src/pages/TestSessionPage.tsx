@@ -14,22 +14,22 @@ import {
   ChevronUp,
   ExternalLink,
   Flag,
-  Mic,
   Trash2,
+  Minus,
+  MoveHorizontal,
 } from "lucide-react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   Alert,
   Button,
   Card,
-  Checkbox,
   Dialog,
+  IconButton,
   Link,
   Radio,
   RecordingStatus,
   Select,
   Stack,
-  Stepper,
   Surface,
   Textarea,
   TextField,
@@ -38,7 +38,7 @@ import {
 import { AppShell } from "../components/Layout";
 import { useAppState } from "../context/AppStateContext";
 import { consumeEarnPlacementSnapshot } from "../lib/earnPlacementCelebration";
-import { getOrderedAccessLinks, type AccessLinkItem } from "../lib/format";
+import { getOrderedAccessLinks } from "../lib/format";
 import {
   buildRecordingDraftPath,
   clearRecordingTestSession,
@@ -50,10 +50,7 @@ import {
   loadRecordingTestSession,
   normalizeRecordingMimeType,
   RECORDING_ACCEPT_ATTRIBUTE,
-  resolveRecordingExperience,
   saveRecordingTestSession,
-  type MobileOperatingSystem,
-  type RecordingExperience,
   type RecordingTestPhase,
   type RecordingUploadProgress,
   uploadGeneratedRecordingDraft,
@@ -61,6 +58,8 @@ import {
   validateRecordingFile,
 } from "../lib/recordings";
 import styles from "./TestSessionPage.module.css";
+import { useRecordingOverlay } from "./useRecordingOverlay";
+import recordingPipStyles from "./RecordingPip.module.css?inline";
 import { getActiveQuestionSet, getActiveSubmissionVersion } from "../lib/selectors";
 import { trackEventOncePerSession } from "../lib/analytics";
 import { getPublicTesterKey } from "../lib/publicTesterKey";
@@ -149,7 +148,7 @@ function getUploadStatus(progress: RecordingUploadProgress | null) {
 
 function getMediaPermissionMessage(error: unknown) {
   if (!(error instanceof DOMException)) {
-    return "The browser could not start screen and voice recording. Try again in desktop Chrome or Edge.";
+    return "The browser could not start screen and voice recording. Check recording permissions and try again.";
   }
 
   if (error.name === "NotAllowedError") {
@@ -168,7 +167,7 @@ function getMediaPermissionMessage(error: unknown) {
     return "Click Get started again from this page to reopen the floating recorder.";
   }
 
-  return "The browser could not start screen and voice recording. Try again in desktop Chrome or Edge.";
+  return "The browser could not start screen and voice recording. Check recording permissions and try again.";
 }
 
 function getMicrophonePermissionMessage(error: unknown) {
@@ -198,367 +197,6 @@ function getMicrophonePermissionMessage(error: unknown) {
   }
 
   return "Allow microphone access so you can choose a microphone before starting the test.";
-}
-
-function getRecordingInstructions(productType: ProductType) {
-  switch (productType) {
-    case "ios":
-      return {
-        title: "iPhone / iPad recording",
-        intro:
-          "Download the app before testing, turn on Screen Recording in Control Center if needed, and make sure your microphone is enabled.",
-        steps: [
-          "Install or update the app from the link below before you start recording.",
-          "Start iOS Screen Recording, then long-press the control to turn the microphone on.",
-          "Narrate what you expect, what feels smooth, and where you get stuck.",
-          "Return to this tab after testing so you can stop recording, upload the video, and submit your recording.",
-        ],
-        launchTitle: "Open the iOS app when you are ready",
-        launchBody:
-          "Use the App Store or TestFlight link, complete the test inside the app, then return here to upload your recording and submit feedback.",
-        launchButtonLabel: "Open iOS app link",
-      };
-    case "android":
-      return {
-        title: "Android recording",
-        intro:
-          "Download the Android app before testing and use your phone's built-in screen recorder with microphone audio turned on.",
-        steps: [
-          "Install or update the app from Google Play before you begin the session.",
-          "Start your Android screen recorder and confirm microphone capture is enabled.",
-          "Think out loud while moving through the task so the app owner can understand your decisions.",
-          "Return to this page after testing to stop recording, upload the file, and submit your recording.",
-        ],
-        launchTitle: "Open the Android app when you are ready",
-        launchBody:
-          "Tap the app link below, complete the session in the Android app, then come back here to upload your recording and submit your recording.",
-        launchButtonLabel: "Open Android app link",
-      };
-    default:
-      return {
-        title: "Screen recording",
-        intro:
-          "Use your computer's built-in screen recorder or another desktop recorder, and make sure your microphone is capturing your voice before you start.",
-        steps: [
-          "Close extra tabs and confirm you have enough disk space before you begin.",
-          "Start recording your full screen or browser window with microphone audio enabled.",
-          "Describe what you expect to happen, what surprises you, and why you click each next step.",
-          "The site will open in a new tab. When you're done testing, return here to stop recording, upload the video, and submit your recording.",
-        ],
-        launchTitle: "The website opens in a new tab",
-        launchBody:
-          "Keep this Test4Test tab open. Test in the new tab, then come back here when you are finished so you can upload the recording and submit your recording.",
-        launchButtonLabel: "Open website again",
-      };
-  }
-}
-
-type ManualRecordingDevice = "ios" | "android" | "mobile" | "desktop";
-
-function getAutoDetectedProductType(
-  accessLinks: AccessLinkItem[],
-  recordingExperience: Pick<RecordingExperience, "isMobile" | "mobileOs">,
-) {
-  if (accessLinks.length === 0) {
-    return null;
-  }
-
-  const hasProductType = (productType: ProductType) =>
-    accessLinks.some((link) => link.productType === productType);
-
-  if (!recordingExperience.isMobile && hasProductType("website")) {
-    return "website";
-  }
-
-  if (recordingExperience.mobileOs === "ios" && hasProductType("ios")) {
-    return "ios";
-  }
-
-  if (recordingExperience.mobileOs === "android" && hasProductType("android")) {
-    return "android";
-  }
-
-  if (recordingExperience.isMobile && hasProductType("website")) {
-    return "website";
-  }
-
-  return accessLinks[0].productType;
-}
-
-function getManualRecordingDevice(
-  productType: ProductType | null,
-  mobileOs: MobileOperatingSystem,
-  isMobile: boolean,
-): ManualRecordingDevice {
-  if (mobileOs === "ios" || mobileOs === "android") {
-    return mobileOs;
-  }
-
-  if (productType === "ios" || productType === "android") {
-    return productType;
-  }
-
-  return isMobile ? "mobile" : "desktop";
-}
-
-function getManualRecordingTitle(device: ManualRecordingDevice, fallbackTitle: string) {
-  if (device === "ios") {
-    return "iOS recording";
-  }
-
-  if (device === "android") {
-    return "Android recording";
-  }
-
-  if (device === "mobile") {
-    return "Mobile recording";
-  }
-
-  return fallbackTitle;
-}
-
-function ScreenRecordingMenuIllustration({
-  device,
-}: {
-  device: Exclude<ManualRecordingDevice, "mobile" | "desktop">;
-}) {
-  const isIOS = device === "ios";
-  const label = isIOS
-    ? "iOS Control Center screen recording button"
-    : "Android quick settings screen recording button";
-
-  return (
-    <figure
-      className={`screen-recording-illustration screen-recording-illustration--${device}`}
-      aria-label={label}
-    >
-      <svg viewBox="0 0 360 260" role="img" aria-hidden="true" focusable="false">
-        <defs>
-          <linearGradient id={`screen-recording-panel-${device}`} x1="0" x2="1" y1="0" y2="1">
-            <stop
-              offset="0%"
-              stopColor={
-                isIOS
-                  ? tokens["primitive.color.neutral.800"].value
-                  : tokens["primitive.color.neutral.25"].value
-              }
-            />
-            <stop
-              offset="100%"
-              stopColor={
-                isIOS
-                  ? tokens["primitive.color.neutral.950"].value
-                  : tokens["primitive.color.neutral.100"].value
-              }
-            />
-          </linearGradient>
-          <filter
-            id={`screen-recording-shadow-${device}`}
-            x="-20%"
-            y="-20%"
-            width="140%"
-            height="140%"
-          >
-            <feDropShadow
-              dx="0"
-              dy="12"
-              stdDeviation="10"
-              floodColor={tokens["primitive.color.neutral.950"].value}
-              floodOpacity="0.18"
-            />
-          </filter>
-        </defs>
-        <rect
-          className="screen-recording-illustration__phone"
-          x="30"
-          y="14"
-          width="300"
-          height="226"
-          rx="34"
-        />
-        <rect
-          className="screen-recording-illustration__panel"
-          x="44"
-          y="28"
-          width="272"
-          height="198"
-          rx="26"
-          fill={`url(#screen-recording-panel-${device})`}
-          filter={`url(#screen-recording-shadow-${device})`}
-        />
-        {isIOS ? (
-          <>
-            <rect
-              className="screen-recording-illustration__ios-tile"
-              x="62"
-              y="48"
-              width="108"
-              height="108"
-              rx="28"
-            />
-            <circle
-              className="screen-recording-illustration__ios-toggle screen-recording-illustration__ios-toggle--active"
-              cx="92"
-              cy="78"
-              r="17"
-            />
-            <circle className="screen-recording-illustration__ios-toggle" cx="140" cy="78" r="17" />
-            <circle className="screen-recording-illustration__ios-toggle" cx="92" cy="126" r="17" />
-            <circle
-              className="screen-recording-illustration__ios-toggle"
-              cx="140"
-              cy="126"
-              r="17"
-            />
-            <path
-              className="screen-recording-illustration__wifi"
-              d="M130 74 Q140 66 150 74 M134 80 Q140 75 146 80"
-            />
-            <rect
-              className="screen-recording-illustration__ios-tile"
-              x="188"
-              y="48"
-              width="106"
-              height="50"
-              rx="20"
-            />
-            <rect
-              className="screen-recording-illustration__ios-slider"
-              x="188"
-              y="114"
-              width="46"
-              height="92"
-              rx="23"
-            />
-            <rect
-              className="screen-recording-illustration__ios-slider-fill"
-              x="188"
-              y="154"
-              width="46"
-              height="52"
-              rx="23"
-            />
-            <rect
-              className="screen-recording-illustration__ios-slider"
-              x="248"
-              y="114"
-              width="46"
-              height="92"
-              rx="23"
-            />
-            <rect
-              className="screen-recording-illustration__ios-slider-fill"
-              x="248"
-              y="136"
-              width="46"
-              height="70"
-              rx="23"
-            />
-            <circle
-              className="screen-recording-illustration__record-target"
-              cx="92"
-              cy="190"
-              r="26"
-            />
-            <circle
-              className="screen-recording-illustration__record-ring"
-              cx="92"
-              cy="190"
-              r="13"
-            />
-            <circle className="screen-recording-illustration__record-dot" cx="92" cy="190" r="6" />
-            <rect
-              className="screen-recording-illustration__small-tile"
-              x="124"
-              y="164"
-              width="46"
-              height="52"
-              rx="16"
-            />
-            <path
-              className="screen-recording-illustration__arrow"
-              d="M250 226 C206 210 164 196 121 191"
-            />
-            <path
-              className="screen-recording-illustration__arrow-head"
-              d="M137 176 L119 191 L137 208"
-            />
-          </>
-        ) : (
-          <>
-            <text className="screen-recording-illustration__android-time" x="66" y="62">
-              10:56
-            </text>
-            <rect
-              className="screen-recording-illustration__android-brightness"
-              x="64"
-              y="82"
-              width="232"
-              height="20"
-              rx="10"
-            />
-            <rect
-              className="screen-recording-illustration__android-brightness-fill"
-              x="64"
-              y="82"
-              width="146"
-              height="20"
-              rx="10"
-            />
-            <rect
-              className="screen-recording-illustration__android-tile"
-              x="64"
-              y="118"
-              width="104"
-              height="44"
-              rx="22"
-            />
-            <rect
-              className="screen-recording-illustration__android-tile"
-              x="190"
-              y="118"
-              width="104"
-              height="44"
-              rx="22"
-            />
-            <rect
-              className="screen-recording-illustration__android-tile"
-              x="64"
-              y="176"
-              width="104"
-              height="44"
-              rx="22"
-            />
-            <rect
-              className="screen-recording-illustration__android-tile screen-recording-illustration__android-tile--active"
-              x="190"
-              y="176"
-              width="104"
-              height="44"
-              rx="22"
-            />
-            <circle
-              className="screen-recording-illustration__record-dot"
-              cx="216"
-              cy="198"
-              r="10"
-            />
-            <text className="screen-recording-illustration__android-label" x="236" y="203">
-              Record
-            </text>
-            <path
-              className="screen-recording-illustration__arrow"
-              d="M92 236 C128 217 158 205 204 199"
-            />
-            <path
-              className="screen-recording-illustration__arrow-head"
-              d="M184 187 L207 198 L188 216"
-            />
-          </>
-        )}
-      </svg>
-    </figure>
-  );
 }
 
 function MicrophoneBars({
@@ -647,6 +285,7 @@ export function TestSessionPage({
   const microphoneStreamRef = useRef<MediaStream | null>(null);
   const combinedStreamRef = useRef<MediaStream | null>(null);
   const recordingPipWindowRef = useRef<Window | null>(null);
+  const recordingOverlay = useRecordingOverlay();
   const recordingPipUploadRecoveryOpenRef = useRef(false);
   const recordingPipUploadCompactHeightRef = useRef<number | null>(null);
   const recordingPipFocusTargetRef = useRef<
@@ -685,14 +324,11 @@ export function TestSessionPage({
   const [recordingPhase, setRecordingPhase] = useState<RecordingTestPhase>(
     initialRecordingSessionRef.current?.phase ?? "preflight",
   );
-  const [chosenProductType, setChosenProductType] = useState<ProductType | null>(
+  const [chosenProductType] = useState<ProductType | null>(
     initialRecordingSessionRef.current?.chosenProductType ?? defaultProductType,
   );
   const [confirmedRecording, setConfirmedRecording] = useState(
     initialRecordingSessionRef.current?.confirmedRecording ?? false,
-  );
-  const [manualRecordingGuideStep, setManualRecordingGuideStep] = useState(
-    initialRecordingSessionRef.current?.confirmedRecording ? 2 : 0,
   );
   const [isRecoveryUploadOpen, setIsRecoveryUploadOpen] = useState(false);
   const [uploadedRecording, setUploadedRecording] = useState<ResponseRecording | null>(
@@ -745,15 +381,12 @@ export function TestSessionPage({
   const [hasSubmittedReport, setHasSubmittedReport] = useState(false);
   const [closedTestAction, setClosedTestAction] = useState<"joining" | "checking-in" | null>(null);
   const [closedTestNotice, setClosedTestNotice] = useState("");
-  const deviceRecordingExperience = useMemo(() => resolveRecordingExperience(null), []);
-  const autoDetectedProductType = useMemo(
-    () => getAutoDetectedProductType(accessLinks, deviceRecordingExperience),
-    [accessLinks, deviceRecordingExperience],
-  );
-  const effectiveProductType = isRecordingTest
-    ? (autoDetectedProductType ?? chosenProductType ?? defaultProductType)
-    : (accessLinks[0]?.productType ?? null);
-
+  const effectiveProductType =
+    chosenProductType ??
+    accessLinks.find((link) => link.productType === "website")?.productType ??
+    defaultProductType ??
+    accessLinks[0]?.productType ??
+    null;
   const selectedLink = useMemo(() => {
     if (!isRecordingTest) {
       return accessLinks[0] ?? null;
@@ -767,15 +400,6 @@ export function TestSessionPage({
   }, [accessLinks, effectiveProductType, isRecordingTest]);
 
   const selectedProductType = selectedLink?.productType ?? effectiveProductType ?? null;
-  const recordingExperience = useMemo(
-    () => resolveRecordingExperience(selectedProductType),
-    [selectedProductType],
-  );
-  const isNativeDesktopRecording =
-    isRecordingTest &&
-    selectedProductType === "website" &&
-    recordingExperience.mode === "native-desktop";
-  const recordingInstructions = getRecordingInstructions(selectedProductType ?? "website");
   const testerInstructionSteps =
     submission && submission.instructionSteps.length > 0
       ? submission.instructionSteps
@@ -948,7 +572,13 @@ export function TestSessionPage({
     recordingPipUploadRecoveryOpenRef.current = false;
     recordingPipUploadCompactHeightRef.current = null;
 
-    if (restoreCompactHeight && compactOuterHeight !== null && pipWindow && !pipWindow.closed) {
+    if (
+      restoreCompactHeight &&
+      compactOuterHeight !== null &&
+      pipWindow &&
+      !pipWindow.closed &&
+      pipWindow !== recordingOverlay.frameRef.current?.contentWindow
+    ) {
       pipWindow.resizeTo(pipWindow.outerWidth, compactOuterHeight);
     }
   };
@@ -957,8 +587,13 @@ export function TestSessionPage({
     const pipWindow = recordingPipWindowRef.current;
     recordingPipWindowRef.current = null;
     resetRecordingPipUploadRecovery();
+    recordingOverlay.close();
 
-    if (!pipWindow || pipWindow.closed) {
+    if (
+      !pipWindow ||
+      pipWindow.closed ||
+      pipWindow === recordingOverlay.frameRef.current?.contentWindow
+    ) {
       return;
     }
 
@@ -972,7 +607,11 @@ export function TestSessionPage({
   const resizeRecordingPipWindowToContent = () => {
     const pipWindow = recordingPipWindowRef.current;
 
-    if (!pipWindow || pipWindow.closed) {
+    if (
+      !pipWindow ||
+      pipWindow.closed ||
+      pipWindow === recordingOverlay.frameRef.current?.contentWindow
+    ) {
       return;
     }
 
@@ -1012,6 +651,10 @@ export function TestSessionPage({
     }
 
     const { document: pipDocument } = pipWindow;
+    pipDocument.documentElement.lang = document.documentElement.lang || "en";
+    pipDocument.documentElement.dataset.embedded = String(
+      pipWindow === recordingOverlay.frameRef.current?.contentWindow,
+    );
     const isDeleteConfirm = recordingPipDeleteConfirm && uploadedRecording !== null;
     const isUploaded = uploadedRecording !== null && recordingPhase === "return_and_submit";
     const isUploading =
@@ -1064,470 +707,14 @@ export function TestSessionPage({
     if (!pipDocument.getElementById("recording-pip-styles")) {
       const style = pipDocument.createElement("style");
       style.id = "recording-pip-styles";
-      style.textContent = `
-        :root {
-          --pip-primary: ${tokens["semantic.color.action.primary"].value};
-          --pip-primary-hover: ${tokens["semantic.color.action.primary-hover"].value};
-          --pip-accent-tint: ${tokens["semantic.color.action.tint"].value};
-          --pip-text: ${tokens["semantic.color.text.primary"].value};
-          --pip-text-secondary: ${tokens["semantic.color.text.secondary"].value};
-          --pip-border: ${tokens["semantic.color.border.default"].value};
-          --pip-border-strong: ${tokens["semantic.color.border.strong"].value};
-          --pip-background: ${tokens["semantic.color.background.subtle"].value};
-          --pip-surface: ${tokens["semantic.color.surface.default"].value};
-          --pip-surface-track: ${tokens["semantic.color.surface.track"].value};
-          --pip-success: ${tokens["semantic.color.status.success"].value};
-          --pip-success-tint: ${tokens["semantic.color.status.success-tint"].value};
-          --pip-danger: ${tokens["semantic.color.status.danger"].value};
-          --pip-danger-tint: ${tokens["semantic.color.status.danger-tint"].value};
-          --pip-focus-ring: ${tokens["semantic.color.focus.ring"].value};
-          --pip-shadow: ${tokens["primitive.shadow.overlay"].value};
-          --pip-font: ${tokens["primitive.font.family.sans"].value};
-          --pip-border-width: ${tokens["primitive.border.width.default"].value};
-          --pip-focus-width: ${tokens["primitive.border.width.focus"].value};
-          --pip-radius-control: ${tokens["semantic.radius.control"].value};
-          --pip-radius-surface: ${tokens["semantic.radius.surface"].value};
-          --pip-control-target: ${tokens["semantic.size.control.target"].value};
-          --pip-icon-small: ${tokens["semantic.size.icon.small"].value};
-          --pip-icon-medium: ${tokens["semantic.size.icon.medium"].value};
-          --pip-caption-size: ${tokens["semantic.typography.caption.size"].value};
-          --pip-caption-line-height: ${tokens["semantic.typography.caption.line-height"].value};
-          --pip-interface-size: ${tokens["semantic.typography.interface.size"].value};
-          --pip-interface-line-height: ${tokens["semantic.typography.interface.line-height"].value};
-          --pip-weight-semibold: ${tokens["semantic.typography.weight.semibold"].value};
-          --pip-paused-title-size: ${tokens["semantic.typography.heading.section-mobile-size"].value};
-          --pip-paused-title-line-height: ${tokens["semantic.typography.heading.section-mobile-line-height"].value};
-          --pip-timer-height: calc(var(--space-300) + var(--space-050));
-          --space-000: ${tokens["primitive.space.0"].value};
-          --space-025: ${tokens["primitive.space.optical-2"].value};
-          --space-050: ${tokens["primitive.space.1"].value};
-          --space-075: ${tokens["primitive.space.optical-6"].value};
-          --space-100: ${tokens["primitive.space.2"].value};
-          --space-150: ${tokens["primitive.space.3"].value};
-          --space-200: ${tokens["primitive.space.4"].value};
-          --space-250: ${tokens["primitive.space.5"].value};
-          --space-300: ${tokens["primitive.space.6"].value};
-          color-scheme: light;
-          font-family: var(--pip-font);
-        }
-
-        * {
-          box-sizing: border-box;
-        }
-
-        html,
-        body {
-          width: 100%;
-          min-height: 100%;
-          margin: 0;
-          overflow: hidden;
-          background: var(--pip-background);
-          color: var(--pip-text);
-        }
-
-        body {
-          padding: var(--space-150);
-        }
-
-        .recording-pip {
-          display: flex;
-          min-height: calc(100vh - var(--space-300));
-          flex-direction: column;
-          justify-content: space-between;
-          gap: var(--space-150);
-          padding: var(--space-200);
-          border: 1px solid var(--pip-border);
-          border-radius: 24px;
-          background: var(--pip-surface);
-          box-shadow: var(--pip-shadow);
-        }
-
-        .recording-pip__top {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: var(--space-150);
-          min-width: 0;
-        }
-
-        .recording-pip__badge {
-          display: inline-flex;
-          align-items: center;
-          gap: var(--space-100);
-          min-width: 0;
-          color: var(--pip-text);
-          font-family: var(--pip-font);
-          font-size: 0.96rem;
-          font-weight: 700;
-          letter-spacing: 0;
-        }
-
-        .recording-pip__dot {
-          width: 12px;
-          height: 12px;
-          flex: 0 0 12px;
-          border-radius: 999px;
-          background: var(--pip-primary);
-        }
-
-        .recording-pip__dot--uploading {
-          opacity: 0.78;
-        }
-
-        .recording-pip__dot--done {
-          background: var(--pip-success);
-        }
-
-        .recording-pip__dot--danger {
-          background: var(--pip-danger);
-        }
-
-        .recording-pip__timer {
-          display: inline-flex;
-          height: var(--pip-timer-height);
-          flex: 0 0 auto;
-          align-items: center;
-          padding: var(--space-075) var(--space-150);
-          border-radius: 999px;
-          background: var(--pip-accent-tint);
-          color: var(--pip-primary-hover);
-          font-size: 0.82rem;
-          font-variant-numeric: tabular-nums;
-          font-weight: 700;
-        }
-
-        .recording-pip__timer-controls {
-          display: inline-flex;
-          align-items: center;
-          gap: var(--space-100);
-          margin-left: auto;
-        }
-
-        .recording-pip__pause-button {
-          display: inline-flex;
-          width: var(--pip-timer-height);
-          height: var(--pip-timer-height);
-          flex: 0 0 var(--pip-timer-height);
-          align-items: center;
-          justify-content: center;
-          padding: 0;
-          border: var(--pip-border-width) solid var(--pip-border);
-          border-radius: var(--pip-radius-control);
-          background: var(--pip-surface);
-          color: var(--pip-primary-hover);
-          cursor: pointer;
-        }
-
-        .recording-pip__pause-button:hover {
-          background: var(--pip-accent-tint);
-        }
-
-        .recording-pip__pause-button:focus-visible,
-        .recording-pip__recovery-summary:focus-visible,
-        .recording-pip__button:focus-visible {
-          outline: var(--pip-focus-width) solid var(--pip-focus-ring);
-          outline-offset: var(--space-025);
-        }
-
-        .recording-pip__pause-icon {
-          width: var(--pip-icon-medium);
-          height: var(--pip-icon-medium);
-        }
-
-        .recording-pip__text {
-          margin: 0;
-          color: var(--pip-text-secondary);
-          font-size: 0.9rem;
-          line-height: 1.5;
-        }
-
-        .recording-pip__text--strong {
-          color: var(--pip-text);
-          font-family: var(--pip-font);
-          font-size: 1rem;
-          font-weight: 700;
-          letter-spacing: 0;
-        }
-
-        .recording-pip__instruction-position {
-          color: var(--pip-text-secondary);
-          font-size: var(--pip-interface-size);
-          font-weight: var(--pip-weight-semibold);
-          line-height: var(--pip-interface-line-height);
-        }
-
-        .recording-pip__paused-title {
-          color: var(--pip-text);
-          font-family: var(--pip-font);
-          font-size: var(--pip-paused-title-size);
-          font-weight: 700;
-          line-height: var(--pip-paused-title-line-height);
-        }
-
-        .recording-pip__status {
-          display: flex;
-          flex-wrap: wrap;
-          gap: var(--space-100);
-        }
-
-        .recording-pip__pill {
-          display: inline-flex;
-          align-items: center;
-          min-height: 30px;
-          padding: 0 var(--space-150);
-          border-radius: 999px;
-          background: var(--pip-background);
-          color: var(--pip-text-secondary);
-          font-size: 0.82rem;
-          font-weight: 700;
-        }
-
-        .recording-pip__pill--ok {
-          background: var(--pip-accent-tint);
-          color: var(--pip-primary-hover);
-        }
-
-        .recording-pip__pill--success {
-          background: var(--pip-success-tint);
-          color: var(--pip-success);
-        }
-
-        .recording-pip__button {
-          width: 100%;
-          min-height: 44px;
-          border: 1px solid transparent;
-          border-radius: 16px;
-          background: var(--pip-primary);
-          color: var(--pip-surface);
-          cursor: pointer;
-          font: inherit;
-          font-size: 0.9rem;
-          font-weight: 700;
-          line-height: 1.2;
-          padding: 0 var(--space-200);
-          white-space: nowrap;
-          transition: background-color 120ms ease, border-color 120ms ease, opacity 120ms ease;
-        }
-
-        .recording-pip__button:hover {
-          background: var(--pip-primary-hover);
-        }
-
-        .recording-pip__button:disabled {
-          cursor: default;
-          opacity: 0.5;
-          box-shadow: none;
-        }
-
-        .recording-pip__button-icon {
-          flex: 0 0 auto;
-        }
-
-        .recording-pip__pill-icon {
-          width: 1em;
-          height: 1em;
-          margin-left: var(--space-075);
-          flex: 0 0 auto;
-        }
-
-        .recording-pip__progress {
-          width: 100%;
-          height: 14px;
-          overflow: hidden;
-          border-radius: 999px;
-          background: var(--pip-border);
-        }
-
-        .recording-pip__progress-fill {
-          display: block;
-          height: 100%;
-          border-radius: inherit;
-          background: var(--pip-primary);
-          transition: width 220ms linear;
-          will-change: width;
-        }
-
-        .recording-pip__progress-fill--uploading {
-          width: 0%;
-          border-top-right-radius: 0;
-          border-bottom-right-radius: 0;
-          width: 78%;
-        }
-
-        .recording-pip__progress-fill--uploading::after {
-          content: "";
-          display: block;
-          width: 36px;
-          height: 100%;
-          margin-left: auto;
-          transform: skewX(-38deg) translateX(18px);
-          transform-origin: left center;
-          background: var(--pip-primary-hover);
-        }
-
-        .recording-pip__progress-fill--done {
-          width: 100%;
-        }
-
-        .recording-pip__main {
-          display: flex;
-          flex-direction: column;
-          gap: var(--space-150);
-          padding: var(--space-150);
-          border: 1px solid var(--pip-border);
-          border-radius: 16px;
-          background: var(--pip-surface);
-        }
-
-        .recording-pip__main--paused {
-          flex: 1 1 auto;
-          align-items: center;
-          justify-content: center;
-          padding: var(--space-000);
-          border: none;
-          background: none;
-          text-align: center;
-        }
-
-        .recording-pip__main--instruction {
-          overflow-wrap: anywhere;
-        }
-
-        .recording-pip__main--danger {
-          border-color: var(--pip-danger);
-          background: var(--pip-danger-tint);
-        }
-
-        .recording-pip__recovery[open] {
-          display: grid;
-          gap: var(--space-100);
-        }
-
-        .recording-pip__recovery-summary {
-          display: flex;
-          width: 100%;
-          min-height: var(--pip-control-target);
-          align-items: center;
-          justify-content: space-between;
-          gap: var(--space-100);
-          border-radius: var(--pip-radius-control);
-          color: var(--pip-text-secondary);
-          cursor: pointer;
-          font-size: var(--pip-interface-size);
-          font-weight: var(--pip-weight-semibold);
-          line-height: var(--pip-interface-line-height);
-          list-style: none;
-        }
-
-        .recording-pip__recovery-summary::-webkit-details-marker {
-          display: none;
-        }
-
-        .recording-pip__recovery-chevron {
-          width: var(--pip-icon-small);
-          height: var(--pip-icon-small);
-          flex: 0 0 auto;
-        }
-
-        .recording-pip__recovery[open] .recording-pip__recovery-chevron {
-          transform: rotate(180deg);
-        }
-
-        .recording-pip__recovery-body {
-          display: grid;
-          gap: var(--space-150);
-          padding: var(--space-150);
-          border: var(--pip-border-width) solid var(--pip-border);
-          border-radius: var(--pip-radius-surface);
-          background: var(--pip-background);
-        }
-
-        .recording-pip__recovery-title,
-        .recording-pip__recovery-help {
-          margin: 0;
-        }
-
-        .recording-pip__recovery-title {
-          color: var(--pip-text);
-          font-size: var(--pip-interface-size);
-          font-weight: var(--pip-weight-semibold);
-          line-height: var(--pip-interface-line-height);
-        }
-
-        .recording-pip__recovery-help {
-          color: var(--pip-text-secondary);
-          font-size: var(--pip-caption-size);
-          line-height: var(--pip-caption-line-height);
-        }
-
-        .recording-pip__actions {
-          display: grid;
-          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-          gap: var(--space-100);
-          align-items: center;
-        }
-
-        .recording-pip__actions .recording-pip__button {
-          font-size: 0.84rem;
-          padding: 0 var(--space-100);
-        }
-
-        .recording-pip__button--secondary,
-        .recording-pip__button--danger {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          gap: var(--space-100);
-          border: 1px solid var(--pip-border);
-          background: var(--pip-surface);
-          color: var(--pip-text);
-          box-shadow: none;
-        }
-
-        .recording-pip__button--secondary {
-          border-color: var(--pip-border);
-          background: var(--pip-surface);
-          color: var(--pip-text);
-        }
-
-        .recording-pip__button--danger {
-          border-color: var(--pip-danger);
-          color: var(--pip-danger);
-        }
-
-        .recording-pip__button--danger:hover {
-          background: var(--pip-danger-tint);
-          border-color: var(--pip-danger);
-        }
-
-        .recording-pip__button--danger:disabled {
-          background: var(--pip-surface);
-          color: var(--pip-danger);
-          opacity: 0.48;
-        }
-
-        .recording-pip__button--secondary:hover {
-          background: var(--pip-background);
-          border-color: var(--pip-border);
-          box-shadow: none;
-        }
-
-        .recording-pip__button--task-finish {
-          border: 1px solid var(--pip-border-strong);
-          background: var(--pip-surface-track);
-          color: var(--pip-text);
-          box-shadow: none;
-        }
-
-        .recording-pip__button--task-finish:hover {
-          border-color: var(--pip-border-strong);
-          background: var(--pip-background);
-          color: var(--pip-text);
-          box-shadow: none;
-        }
-
-      `;
+      // The picture-in-picture window has its own document and needs its own token scope.
+      const pipTokens = Object.entries(tokens)
+        .filter(([name]) => name.startsWith("semantic.") || name.startsWith("component."))
+        .map(([name, token]) => `--ds-${name.split(".").join("-")}: ${token.value};`)
+        .join("\n");
+      style.textContent = `:root { ${pipTokens} }\n${recordingPipStyles}`;
       pipDocument.head.append(style);
+      document.fonts.forEach((font) => pipDocument.fonts.add(font));
     }
 
     let root = pipDocument.getElementById("recording-pip-root");
@@ -1674,7 +861,10 @@ export function TestSessionPage({
 
         const compactOuterHeight = recordingPipUploadCompactHeightRef.current;
         recordingPipUploadCompactHeightRef.current = null;
-        if (compactOuterHeight !== null) {
+        if (
+          compactOuterHeight !== null &&
+          pipWindow !== recordingOverlay.frameRef.current?.contentWindow
+        ) {
           pipWindow.resizeTo(pipWindow.outerWidth, compactOuterHeight);
         }
       });
@@ -1710,7 +900,7 @@ export function TestSessionPage({
         <div class="recording-pip__main${isPipRecordingPaused ? " recording-pip__main--paused" : readyToStartOverride ? "" : " recording-pip__main--instruction"}">
           ${
             readyToStartOverride
-              ? '<p class="recording-pip__text">Please speak out loud and share your honest thoughts while completing each task. This test should take 5-10 minutes to complete. Also, you can move this window if needed.</p>'
+              ? '<p class="recording-pip__text">Please speak out loud and share your honest thoughts. This test should take 5-10 minutes to complete. Also, you can move this window if needed.</p>'
               : isPipRecordingPaused
                 ? '<p class="recording-pip__text recording-pip__paused-title" role="status" aria-live="polite">Recording paused</p>'
                 : `<span class="recording-pip__instruction-position">${testerTaskProgress}</span>
@@ -1765,14 +955,7 @@ export function TestSessionPage({
       recordingPipFocusTargetRef.current = null;
     }
 
-    pipWindow.requestAnimationFrame(() => {
-      const contentHeight = Math.ceil(pipDocument.documentElement.scrollHeight);
-      const browserFrameHeight = Math.max(0, pipWindow.outerHeight - pipWindow.innerHeight);
-
-      if (contentHeight > pipWindow.innerHeight) {
-        pipWindow.resizeTo(pipWindow.outerWidth, contentHeight + browserFrameHeight);
-      }
-    });
+    resizeRecordingPipWindowToContent();
   };
 
   const openRecordingPipWindow = async (
@@ -1781,8 +964,23 @@ export function TestSessionPage({
     const documentPictureInPicture = (window as WindowWithDocumentPictureInPicture)
       .documentPictureInPicture;
 
-    if (typeof documentPictureInPicture?.requestWindow !== "function") {
-      return false;
+    const openOverlay = () => {
+      const frameWindow = recordingOverlay.frameRef.current?.contentWindow;
+      if (!frameWindow) return false;
+      const previousWindow = recordingPipWindowRef.current;
+      if (previousWindow && previousWindow !== frameWindow && !previousWindow.closed)
+        previousWindow.close();
+      recordingPipWindowRef.current = frameWindow;
+      recordingOverlay.open();
+      renderRecordingPipWindow(readyToStartOverride);
+      return true;
+    };
+
+    if (
+      recordingOverlay.isNarrow ||
+      typeof documentPictureInPicture?.requestWindow !== "function"
+    ) {
+      return openOverlay();
     }
 
     const existingWindow = recordingPipWindowRef.current;
@@ -1807,7 +1005,7 @@ export function TestSessionPage({
       renderRecordingPipWindow(readyToStartOverride);
       return true;
     } catch {
-      return false;
+      return openOverlay();
     }
   };
 
@@ -1837,10 +1035,6 @@ export function TestSessionPage({
   };
 
   const prepareMicrophonePreview = async (deviceId?: string) => {
-    if (!isNativeDesktopRecording) {
-      return false;
-    }
-
     setMicrophoneTestPassed(false);
     setMicrophoneStatus("requesting");
     setMicrophoneError("");
@@ -1895,12 +1089,19 @@ export function TestSessionPage({
   };
 
   const prepareScreenSharePreview = async () => {
-    if (!isNativeDesktopRecording) {
+    if (
+      typeof navigator.mediaDevices?.getDisplayMedia !== "function" ||
+      typeof MediaRecorder === "undefined"
+    ) {
+      setScreenShareStatus("error");
+      setIsRecoveryUploadOpen(true);
+      setMessage(
+        "This browser does not support screen recording. Record your screen and microphone with a recording tool, then use Already recorded? to upload the video.",
+      );
       return false;
     }
-
-    if (!selectedLink || selectedLink.productType !== "website") {
-      setMessage("Choose the website you're about to test before enabling screen sharing.");
+    if (!selectedLink) {
+      setMessage("Choose the app link you're about to test before enabling screen sharing.");
       return false;
     }
 
@@ -1993,7 +1194,7 @@ export function TestSessionPage({
   };
 
   const launchSelectedWebsite = () => {
-    if (!selectedLink || selectedLink.productType !== "website") {
+    if (!selectedLink) {
       return { launched: false, openedWindow: null };
     }
 
@@ -2214,7 +1415,7 @@ export function TestSessionPage({
     }
   };
 
-  const resetNativeDesktopFlow = () => {
+  const resetBrowserRecordingFlow = () => {
     cleanupActiveCaptureStreams();
     resetRecordingPipUploadRecovery(true);
     setRecordingPhase("preflight");
@@ -2456,48 +1657,7 @@ export function TestSessionPage({
   ]);
 
   useEffect(() => {
-    if (!isRecordingTest) {
-      return;
-    }
-
-    if (autoDetectedProductType && chosenProductType !== autoDetectedProductType) {
-      setChosenProductType(autoDetectedProductType);
-      return;
-    }
-
-    if (chosenProductType && !accessLinks.some((link) => link.productType === chosenProductType)) {
-      setChosenProductType(autoDetectedProductType);
-    }
-  }, [accessLinks, autoDetectedProductType, chosenProductType, isRecordingTest]);
-
-  useEffect(() => {
-    if (isNativeDesktopRecording) {
-      return;
-    }
-
-    if (
-      mediaRecorderRef.current?.state === "recording" ||
-      mediaRecorderRef.current?.state === "paused"
-    ) {
-      return;
-    }
-
-    stopDisplayPreviewStream();
-    stopMicrophonePreviewStream();
-    setAvailableMicrophones([]);
-    setSelectedMicrophoneId("");
-    setMicrophoneStatus("idle");
-    setMicrophoneError("");
-    setMicrophoneTestPassed(false);
-    setScreenShareStatus("idle");
-    setIsNativeTaskReadyToStart(false);
-    setIsNativeRecordingPaused(false);
-    setCurrentTesterInstructionIndex(0);
-    recordingPausedAtRef.current = null;
-  }, [isNativeDesktopRecording]);
-
-  useEffect(() => {
-    if (!isNativeDesktopRecording || !liveRecordingStartedAt) {
+    if (!liveRecordingStartedAt) {
       setLiveElapsedSeconds(0);
       return;
     }
@@ -2512,31 +1672,41 @@ export function TestSessionPage({
     }, 1000);
 
     return () => window.clearInterval(intervalId);
-  }, [
-    isNativeDesktopRecording,
-    isNativeRecordingPaused,
-    isNativeTaskReadyToStart,
-    liveRecordingStartedAt,
-  ]);
+  }, [isNativeRecordingPaused, isNativeTaskReadyToStart, liveRecordingStartedAt]);
 
   useEffect(() => {
     const shouldKeepRecordingPipOpen =
-      isNativeDesktopRecording &&
-      (isNativeRecordingReadyToStart ||
-        isNativeTaskReadyToStart ||
-        recordingPhase === "recording_live" ||
-        recordingPhase === "uploading_recording" ||
-        (recordingPhase === "return_and_submit" && uploadedRecording !== null));
+      isNativeRecordingReadyToStart ||
+      isNativeTaskReadyToStart ||
+      recordingPhase === "recording_live" ||
+      recordingPhase === "uploading_recording" ||
+      (recordingPhase === "return_and_submit" && uploadedRecording !== null);
 
     if (!shouldKeepRecordingPipOpen) {
       closeRecordingPipWindow();
       return;
     }
 
-    renderRecordingPipWindow();
+    // Upload completion and recovery are available on the page; uncover those actions.
+    if (
+      recordingPhase === "return_and_submit" &&
+      recordingPipWindowRef.current === recordingOverlay.frameRef.current?.contentWindow
+    ) {
+      closeRecordingPipWindow();
+      return;
+    }
+
+    if (
+      recordingOverlay.isNarrow &&
+      recordingPipWindowRef.current &&
+      recordingPipWindowRef.current !== recordingOverlay.frameRef.current?.contentWindow
+    ) {
+      void openRecordingPipWindow();
+    } else {
+      renderRecordingPipWindow();
+    }
   }, [
     isDeletingRecording,
-    isNativeDesktopRecording,
     isNativeRecordingPaused,
     isNativeRecordingReadyToStart,
     isNativeTaskReadyToStart,
@@ -2549,13 +1719,25 @@ export function TestSessionPage({
     submitDisabled,
     uploadedRecording,
     currentTesterInstructionIndex,
+    recordingOverlay.isNarrow,
   ]);
 
   useEffect(() => {
     if (
-      !isNativeDesktopRecording ||
-      (recordingPhase !== "uploading_recording" && !isUploadingRecording)
+      recordingOverlay.minimized &&
+      (recordingPhase !== "recording_live" || isNativeRecordingPaused || isNativeTaskReadyToStart)
     ) {
+      recordingOverlay.open();
+    }
+  }, [
+    recordingPhase,
+    isNativeRecordingPaused,
+    isNativeTaskReadyToStart,
+    recordingOverlay.minimized,
+  ]);
+
+  useEffect(() => {
+    if (recordingPhase !== "uploading_recording" && !isUploadingRecording) {
       return;
     }
 
@@ -2580,13 +1762,9 @@ export function TestSessionPage({
     }
     // Confirmation copy can wrap onto more lines than the byte counter.
     resizeRecordingPipWindowToContent();
-  }, [isNativeDesktopRecording, isUploadingRecording, recordingPhase, recordingUploadProgress]);
+  }, [isUploadingRecording, recordingPhase, recordingUploadProgress]);
 
   useEffect(() => {
-    if (!isNativeDesktopRecording) {
-      return;
-    }
-
     const pipWindow = recordingPipWindowRef.current;
     if (!pipWindow || pipWindow.closed) {
       return;
@@ -2600,18 +1778,11 @@ export function TestSessionPage({
           ? "00:00"
           : formatElapsedDuration(liveElapsedSeconds);
     }
-  }, [
-    isNativeDesktopRecording,
-    isNativeRecordingReadyToStart,
-    isNativeTaskReadyToStart,
-    liveElapsedSeconds,
-    recordingPhase,
-  ]);
+  }, [isNativeRecordingReadyToStart, isNativeTaskReadyToStart, liveElapsedSeconds, recordingPhase]);
 
   useEffect(() => {
     if (
       !isRecordingTest ||
-      !isNativeDesktopRecording ||
       hasHandledRecordingRecoveryRef.current ||
       !initialRecordingSessionRef.current
     ) {
@@ -2640,7 +1811,7 @@ export function TestSessionPage({
         "The previous browser recording was interrupted when this page reloaded. Enable screen sharing again, then start a new test recording.",
       );
     }
-  }, [isNativeDesktopRecording, isRecordingTest]);
+  }, [isRecordingTest]);
 
   useEffect(() => {
     isUnmountingRef.current = false;
@@ -2796,28 +1967,9 @@ export function TestSessionPage({
     }
   };
 
-  const handleManualRecordingStart = () => {
-    if (!selectedLink && accessLinks.length > 0) {
-      setMessage("We couldn't find a matching app link for this device. Try refreshing the page.");
-      return;
-    }
-
-    if (!confirmedRecording) {
-      setMessage("Confirm that your screen and voice recording has started before continuing.");
-      return;
-    }
-
-    setMessage("");
-    setRecordingPhase("recording_live");
-
-    if (selectedLink?.productType === "website") {
-      launchSelectedWebsite();
-    }
-  };
-
   const handleNativeRecordingPreparation = () => {
-    if (!selectedLink || selectedLink.productType !== "website") {
-      setMessage("Choose the website you're about to test before continuing.");
+    if (!selectedLink) {
+      setMessage("Choose the app link you're about to test before continuing.");
       return;
     }
 
@@ -2893,12 +2045,12 @@ export function TestSessionPage({
   };
 
   const handleNativeRecordingStart = async (options?: { focusPip?: boolean }) => {
-    if (!selectedLink || selectedLink.productType !== "website") {
+    if (!selectedLink) {
       setIsNativeRecordingReadyToStart(false);
       setIsNativeTaskReadyToStart(false);
       closeRecordingPipWindow();
       returnToTestSessionWindow();
-      setMessage("Choose the website you're about to test before continuing.");
+      setMessage("Choose the app link you're about to test before continuing.");
       return;
     }
 
@@ -3133,7 +2285,6 @@ export function TestSessionPage({
       setNativeUploadError("");
       setNativeRecoveryUploadEnabled(false);
       setConfirmedRecording(false);
-      setManualRecordingGuideStep(0);
       setRecordingPhase("preflight");
       setLiveRecordingStartedAt(null);
       setLiveElapsedSeconds(0);
@@ -3154,49 +2305,7 @@ export function TestSessionPage({
   };
 
   const showReturnAndSubmit = !isRecordingTest || recordingPhase === "return_and_submit";
-  const manualRecordingDevice = getManualRecordingDevice(
-    selectedProductType,
-    recordingExperience.mobileOs,
-    recordingExperience.isMobile,
-  );
-  const isPhoneManualRecording =
-    manualRecordingDevice === "ios" ||
-    manualRecordingDevice === "android" ||
-    manualRecordingDevice === "mobile";
-  const manualRecordingTitle = getManualRecordingTitle(
-    manualRecordingDevice,
-    recordingInstructions.title,
-  );
-  const manualRecordingIntro = isPhoneManualRecording ? "" : recordingInstructions.intro;
-  const manualRecordingGuideUrl =
-    manualRecordingDevice === "ios"
-      ? "https://support.apple.com/en-us/102653"
-      : manualRecordingDevice === "android"
-        ? "https://support.google.com/android/answer/9075928?hl=en"
-        : "";
-  const manualRecordingSteps = isPhoneManualRecording
-    ? [
-        "Find a quiet place, close any unwanted tabs and get ready to think out loud. Refer back here for the test's instructions.",
-        "The app will open in a new tab. Refer back here for instructions. When you're finished, stop the recording and upload it.",
-        "Start recording your screen and microphone.",
-      ]
-    : recordingInstructions.steps;
-  const manualRecordingGuideSteps = [
-    { id: "prepare", label: "Prepare" },
-    { id: "task", label: "Review task" },
-    { id: "record", label: "Start recording" },
-  ];
-  const activeManualRecordingStep =
-    manualRecordingSteps[manualRecordingGuideStep] ?? manualRecordingSteps[0];
-  const screenRecordingIllustrationDevice =
-    manualRecordingDevice === "ios" || manualRecordingDevice === "android"
-      ? manualRecordingDevice
-      : null;
-  const shouldShowManualRecordingCallout =
-    !isNativeDesktopRecording && !recordingExperience.isMobile;
-  const shouldShowManualRecordingGuidance = !isNativeDesktopRecording && isPhoneManualRecording;
-  const shouldShowManualRecoveryUpload =
-    isNativeDesktopRecording && nativeRecoveryUploadEnabled && !uploadedRecording;
+  const shouldShowManualRecoveryUpload = nativeRecoveryUploadEnabled && !uploadedRecording;
   const testSessionHeaderCopy =
     !isSharedPublicVisit && !isRecordingTest && isPublicTester
       ? "No sign up required. Open the app, record your feedback, and it will go straight to the app owner."
@@ -3352,22 +2461,9 @@ export function TestSessionPage({
 
           {isRecordingTest ? (
             <>
-              {shouldShowManualRecordingCallout ? (
-                <div className="callout callout--soft recording-test-callout">
-                  <div className="recording-test-callout__copy">
-                    <span className="recording-test-callout__eyebrow">
-                      Screen + voice recording
-                    </span>
-                    <strong>This session needs a screen and voice recording.</strong>
-                    <p>{recordingExperience.reason}</p>
-                  </div>
-                  <Mic size={20} aria-hidden="true" />
-                </div>
-              ) : null}
-
               {recordingPhase === "preflight" && !isNativeTaskReadyToStart ? (
                 <div className="recording-phase-stack">
-                  {isNativeDesktopRecording ? (
+                  {
                     <Card as="section" className={styles.setupCard}>
                       <ol className={styles.setupSteps} aria-label="Recording setup">
                         <li className={styles.setupStep}>
@@ -3540,117 +2636,14 @@ export function TestSessionPage({
                         </li>
                       </ol>
                     </Card>
-                  ) : (
-                    <>
-                      {shouldShowManualRecordingGuidance ? (
-                        <Card as="section" className={styles.setupCard}>
-                          <Stack gap="lg">
-                            <div className="recording-guidance__intro">
-                              <h2>{manualRecordingTitle}</h2>
-                              {manualRecordingIntro ? <p>{manualRecordingIntro}</p> : null}
-                            </div>
-                            <Stepper
-                              steps={manualRecordingGuideSteps}
-                              currentStep={
-                                manualRecordingGuideSteps[manualRecordingGuideStep]?.id ?? "prepare"
-                              }
-                            />
-                            <Stack gap="md">
-                              <div>
-                                <span className="test-session__label">
-                                  Step {manualRecordingGuideStep + 1} of 3
-                                </span>
-                                <h3>
-                                  {manualRecordingGuideSteps[manualRecordingGuideStep]?.label}
-                                </h3>
-                              </div>
-                              {manualRecordingGuideStep === 2 && manualRecordingGuideUrl ? (
-                                <p>
-                                  Start recording your screen and microphone. If you are not sure
-                                  how to record,{" "}
-                                  <Link
-                                    to={manualRecordingGuideUrl}
-                                    external
-                                    target="_blank"
-                                    rel="noreferrer"
-                                  >
-                                    open the recording guide
-                                  </Link>
-                                  .
-                                </p>
-                              ) : (
-                                <p>{activeManualRecordingStep}</p>
-                              )}
-                              {manualRecordingGuideStep === 2 &&
-                              screenRecordingIllustrationDevice ? (
-                                <ScreenRecordingMenuIllustration
-                                  device={screenRecordingIllustrationDevice}
-                                />
-                              ) : null}
-                              {manualRecordingGuideStep === 2 ? (
-                                <Checkbox
-                                  className={styles.attestation}
-                                  checked={confirmedRecording}
-                                  onChange={(event) => setConfirmedRecording(event.target.checked)}
-                                  label={
-                                    <span>
-                                      I started recording and can see the{" "}
-                                      <span
-                                        className="recording-attestation__recording-dot"
-                                        aria-hidden="true"
-                                      />{" "}
-                                      at the top of my screen
-                                    </span>
-                                  }
-                                />
-                              ) : null}
-                              <div className="inline-actions">
-                                {manualRecordingGuideStep > 0 ? (
-                                  <Button
-                                    type="button"
-                                    variant="secondary"
-                                    onClick={() =>
-                                      setManualRecordingGuideStep((step) => Math.max(0, step - 1))
-                                    }
-                                  >
-                                    Back
-                                  </Button>
-                                ) : null}
-                                {manualRecordingGuideStep < 2 ? (
-                                  <Button
-                                    type="button"
-                                    onClick={() =>
-                                      setManualRecordingGuideStep((step) => Math.min(2, step + 1))
-                                    }
-                                  >
-                                    Continue
-                                  </Button>
-                                ) : null}
-                              </div>
-                            </Stack>
-                          </Stack>
-                        </Card>
-                      ) : null}
-
-                      {!shouldShowManualRecordingGuidance ? (
-                        <Checkbox
-                          className={styles.attestation}
-                          checked={confirmedRecording}
-                          onChange={(event) => setConfirmedRecording(event.target.checked)}
-                          label="I started recording my screen and microphone."
-                        />
-                      ) : null}
-                    </>
-                  )}
+                  }
 
                   <div
                     className={
-                      isSharedPublicVisit && isNativeDesktopRecording
-                        ? styles.sharedSetupActions
-                        : styles.setupActions
+                      isSharedPublicVisit ? styles.sharedSetupActions : styles.setupActions
                     }
                   >
-                    {isNativeDesktopRecording ? savedRecordingUpload : null}
+                    {savedRecordingUpload}
 
                     <div className="wizard-actions">
                       {shouldShowBackToTests ? (
@@ -3660,22 +2653,10 @@ export function TestSessionPage({
                       ) : null}
                       <Button
                         type="button"
-                        onClick={() => {
-                          if (isNativeDesktopRecording) {
-                            handleNativeRecordingPreparation();
-                          } else {
-                            handleManualRecordingStart();
-                          }
-                        }}
-                        disabled={
-                          isNativeDesktopRecording
-                            ? !microphoneTestPassed || screenShareStatus !== "active"
-                            : !confirmedRecording
-                        }
+                        onClick={handleNativeRecordingPreparation}
+                        disabled={!microphoneTestPassed || screenShareStatus !== "active"}
                       >
-                        {isNativeDesktopRecording
-                          ? "Get started"
-                          : "I'm recording and ready to test"}
+                        Get started
                       </Button>
                     </div>
                   </div>
@@ -3686,35 +2667,25 @@ export function TestSessionPage({
                 <div className="recording-phase-card">
                   <div className="recording-phase-card__copy">
                     <span className="test-session__label">
-                      {isNativeDesktopRecording
-                        ? isNativeTaskReadyToStart
-                          ? "Task ready"
-                          : isNativeRecordingPaused
-                            ? "Recording paused"
-                            : "Recording live"
-                        : "Testing in progress"}
+                      {isNativeTaskReadyToStart
+                        ? "Task ready"
+                        : isNativeRecordingPaused
+                          ? "Recording paused"
+                          : "Recording live"}
                     </span>
                     <div
                       className="recording-phase-card__instruction"
-                      aria-live={isNativeDesktopRecording ? "polite" : undefined}
-                      aria-atomic={isNativeDesktopRecording ? "true" : undefined}
+                      aria-live="polite"
+                      aria-atomic="true"
                     >
-                      <h2>
-                        {isNativeDesktopRecording
-                          ? isNativeRecordingPaused
-                            ? "Recording paused"
-                            : testerTaskProgress
-                          : recordingInstructions.launchTitle}
-                      </h2>
+                      <h2>{isNativeRecordingPaused ? "Recording paused" : testerTaskProgress}</h2>
                       <p>
-                        {isNativeDesktopRecording
-                          ? isNativeRecordingPaused
-                            ? "Your recording is paused. Resume when you are ready to continue testing."
-                            : activeTesterInstruction
-                          : recordingInstructions.launchBody}
+                        {isNativeRecordingPaused
+                          ? "Your recording is paused. Resume when you are ready to continue testing."
+                          : activeTesterInstruction}
                       </p>
                     </div>
-                    {isNativeDesktopRecording ? (
+                    {
                       <div className="recording-phase-card__timer">
                         <strong>
                           {isNativeTaskReadyToStart && recordingPhase !== "recording_live"
@@ -3723,7 +2694,7 @@ export function TestSessionPage({
                         </strong>
                         <span>elapsed</span>
                       </div>
-                    ) : null}
+                    }
                   </div>
                   <div className="recording-phase-card__actions inline-actions">
                     {selectedLink ? (
@@ -3734,13 +2705,13 @@ export function TestSessionPage({
                         rel="noreferrer"
                         className={styles.actionLink}
                       >
-                        {isNativeDesktopRecording
+                        {selectedProductType === "website"
                           ? "Open website again"
-                          : recordingInstructions.launchButtonLabel}
+                          : "Open app again"}
                         <ExternalLink size={16} />
                       </Link>
                     ) : null}
-                    {isNativeDesktopRecording ? (
+                    {
                       <Button
                         type="button"
                         variant="secondary"
@@ -3756,11 +2727,10 @@ export function TestSessionPage({
                       >
                         Show floating recorder
                       </Button>
-                    ) : null}
+                    }
                     <Button
                       type="button"
                       variant={
-                        isNativeDesktopRecording &&
                         !isNativeTaskReadyToStart &&
                         !isNativeRecordingPaused &&
                         hasNextTesterInstruction
@@ -3768,7 +2738,6 @@ export function TestSessionPage({
                           : "primary"
                       }
                       className={
-                        isNativeDesktopRecording &&
                         !isNativeTaskReadyToStart &&
                         !isNativeRecordingPaused &&
                         hasNextTesterInstruction
@@ -3776,33 +2745,24 @@ export function TestSessionPage({
                           : undefined
                       }
                       onClick={() => {
-                        if (isNativeDesktopRecording) {
-                          if (isNativeTaskReadyToStart) {
-                            handleNativeTaskStart();
-                          } else if (isNativeRecordingPaused) {
-                            handleNativeRecordingResume();
-                          } else if (hasNextTesterInstruction) {
-                            handleNextTesterTask();
-                          } else {
-                            stopNativeRecording();
-                          }
+                        if (isNativeTaskReadyToStart) {
+                          handleNativeTaskStart();
+                        } else if (isNativeRecordingPaused) {
+                          handleNativeRecordingResume();
+                        } else if (hasNextTesterInstruction) {
+                          handleNextTesterTask();
                         } else {
-                          setRecordingPhase("return_and_submit");
-                          setMessage(
-                            "Stop your recording, upload the video, then submit your recording.",
-                          );
+                          stopNativeRecording();
                         }
                       }}
                     >
-                      {isNativeDesktopRecording
-                        ? isNativeTaskReadyToStart
-                          ? "Start task"
-                          : isNativeRecordingPaused
-                            ? "Resume recording"
-                            : hasNextTesterInstruction
-                              ? "Complete task"
-                              : "Finish recording"
-                        : "I'm finished testing"}
+                      {isNativeTaskReadyToStart
+                        ? "Start task"
+                        : isNativeRecordingPaused
+                          ? "Resume recording"
+                          : hasNextTesterInstruction
+                            ? "Complete task"
+                            : "Finish recording"}
                     </Button>
                   </div>
                   {popupBlocked ? (
@@ -3831,7 +2791,7 @@ export function TestSessionPage({
                     progress={Math.min(100, Math.max(0, recordingUploadProgress?.percentage ?? 0))}
                     tone={recordingUploadProgress?.state === "retrying" ? "warning" : "info"}
                   />
-                  {isNativeDesktopRecording ? savedRecordingUpload : null}
+                  {savedRecordingUpload}
                   {nativeRecordingBlob ? (
                     <Button
                       type="button"
@@ -3869,30 +2829,16 @@ export function TestSessionPage({
                   ) : (
                     <div className="recording-upload-card__copy">
                       <span className="test-session__label">Return and submit</span>
-                      <h2>
-                        {isNativeDesktopRecording
-                          ? "Review the recording and submit"
-                          : "Stop your recording and upload the video"}
-                      </h2>
+                      <h2>{"Review the recording and submit"}</h2>
                       <p>
-                        {isNativeDesktopRecording
-                          ? "Once the recording is uploaded, final submit unlocks here. If the automatic upload fails, retry it or download a backup copy."
-                          : "Upload the recording from your computer or phone, then submit it below. Final submit stays locked until the video upload succeeds."}
+                        {
+                          "Once the recording is uploaded, final submit unlocks here. If the automatic upload fails, retry it or download a backup copy."
+                        }
                       </p>
                     </div>
                   )}
 
-                  {!isNativeDesktopRecording && !uploadedRecording ? (
-                    <TextField
-                      className="recording-upload-card__field"
-                      type="file"
-                      label="Screen recording upload"
-                      helpText="Accepted: MP4, MOV, or WEBM up to 1 GB."
-                      accept={RECORDING_ACCEPT_ATTRIBUTE}
-                      onChange={handleRecordingUpload}
-                      disabled={isUploadingRecording}
-                    />
-                  ) : null}
+                  {null}
 
                   {isUploadingRecording && recordingUploadProgress ? (
                     <RecordingStatus
@@ -3903,7 +2849,7 @@ export function TestSessionPage({
                     />
                   ) : null}
 
-                  {isNativeDesktopRecording && !uploadedRecording && nativeRecordingBlob ? (
+                  {!uploadedRecording && nativeRecordingBlob ? (
                     <div className="recording-upload-card__actions inline-actions">
                       <Button
                         type="button"
@@ -3927,7 +2873,7 @@ export function TestSessionPage({
                       >
                         Download backup
                       </Button>
-                      <Button type="button" variant="quiet" onClick={resetNativeDesktopFlow}>
+                      <Button type="button" variant="quiet" onClick={resetBrowserRecordingFlow}>
                         Start a new recording
                       </Button>
                     </div>
@@ -3949,7 +2895,7 @@ export function TestSessionPage({
                           <Button
                             type="button"
                             variant="secondary"
-                            onClick={resetNativeDesktopFlow}
+                            onClick={resetBrowserRecordingFlow}
                           >
                             Start a new recording
                           </Button>
@@ -3993,6 +2939,73 @@ export function TestSessionPage({
         </Surface>
       </div>
 
+      <aside
+        className={`${styles.recorderOverlay} ${recordingOverlay.dockLeft ? styles.recorderDockLeft : ""}`}
+        hidden={!recordingOverlay.isOpen || recordingOverlay.minimized}
+        aria-label="Floating recorder"
+      >
+        {recordingOverlay.isNarrow ? (
+          <div className={styles.recorderToolbar}>
+            <IconButton
+              label={
+                recordingOverlay.dockLeft
+                  ? "Move recorder to right edge"
+                  : "Move recorder to left edge"
+              }
+              onClick={recordingOverlay.dock}
+            >
+              <MoveHorizontal aria-hidden="true" />
+            </IconButton>
+            {recordingPhase === "recording_live" &&
+            !isNativeRecordingPaused &&
+            !isNativeTaskReadyToStart ? (
+              <span ref={recordingOverlay.minimizeRef}>
+                <IconButton label="Minimize recording controls" onClick={recordingOverlay.minimize}>
+                  <Minus aria-hidden="true" />
+                </IconButton>
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+        <iframe
+          ref={recordingOverlay.frameRef}
+          title="Floating recording controls"
+          className={styles.recorderFrame}
+        />
+      </aside>
+      {recordingOverlay.isOpen && recordingOverlay.minimized && recordingOverlay.isNarrow ? (
+        <>
+          <span ref={recordingOverlay.dotRef}>
+            <IconButton
+              className={`${styles.recorderDot} ${recordingOverlay.dockLeft ? styles.recorderDockLeft : ""}`}
+              // ds-exception: responsive-recording-overlay — pointer coordinates clamped to the viewport.
+              style={
+                recordingOverlay.position
+                  ? {
+                      left: recordingOverlay.position.x,
+                      top: recordingOverlay.position.y,
+                      right: "auto",
+                      bottom: "auto",
+                    }
+                  : undefined
+              }
+              label="Recording in progress. Open recording controls"
+              aria-describedby="recording-dot-help"
+              onClick={recordingOverlay.restore}
+              {...recordingOverlay.pointerHandlers}
+            >
+              <span className={styles.recorderDotIndicator} aria-hidden="true" />
+            </IconButton>
+          </span>
+          <span id="recording-dot-help" className="ds-sr-only">
+            Drag or use arrow keys to move the recording dot. Tap or press Enter to open recording
+            controls.
+          </span>
+          <span className="ds-sr-only" role="status">
+            Recording continues with controls minimized.
+          </span>
+        </>
+      ) : null}
       <Dialog
         className={styles.reportDialog}
         open={isReportModalOpen}

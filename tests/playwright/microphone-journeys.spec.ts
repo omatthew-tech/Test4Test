@@ -22,6 +22,19 @@ declare global {
 
 async function installMicrophoneFixture(page: Page) {
   await page.addInitScript(() => {
+    let externalPipDocument: Document | null = null;
+    Object.defineProperty(window, "__testRecordingPipDocument", {
+      configurable: true,
+      get: () => {
+        const embedded = document.querySelector<HTMLIFrameElement>(
+          'iframe[title="Floating recording controls"]',
+        )?.contentDocument;
+        return embedded?.getElementById("recording-pip-root") ? embedded : externalPipDocument;
+      },
+      set: (value: Document | null) => {
+        externalPipDocument = value;
+      },
+    });
     window.__testMicrophoneIsLoud = false;
     window.__testMediaRecorderStartCount = 0;
     window.__testMediaRecorderPauseCount = 0;
@@ -215,6 +228,153 @@ async function installMicrophoneFixture(page: Page) {
   });
 }
 
+for (const platform of ["iPhone", "Android"]) {
+  test(`${platform} uses the same recording setup and supports a movable recording dot`, async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await installMicrophoneFixture(page);
+    await page.addInitScript((name) => {
+      Object.defineProperty(navigator, "userAgent", {
+        configurable: true,
+        value: `Mozilla/5.0 (${name}) Mobile Safari/605.1.15`,
+      });
+      Object.defineProperty(navigator, "userAgentData", {
+        configurable: true,
+        value: { mobile: true, platform: name },
+      });
+      Object.defineProperty(window, "documentPictureInPicture", {
+        configurable: true,
+        value: undefined,
+      });
+    }, platform);
+    await page.goto(
+      "/test/submission-palette?ds-user=user-avery&ds-recording=1&ds-recording-upload=controlled",
+    );
+    await expect(page.getByRole("list", { name: "Recording setup" })).toBeVisible();
+    await expect(page.getByText(/iOS recording|Android recording|Review task/)).toHaveCount(0);
+    await page.screenshot({ path: testInfo.outputPath("setup-390.png"), fullPage: true });
+    await page.getByRole("button", { name: "Enable microphone" }).click();
+    await page.evaluate(() => {
+      window.__testMicrophoneIsLoud = true;
+    });
+    await expect(page.getByRole("img", { name: "Microphone test passed" })).toBeVisible();
+    await page.getByRole("button", { name: "Share screen" }).click();
+    await page.getByRole("button", { name: "Get started" }).click();
+    const controls = page.frameLocator('iframe[title="Floating recording controls"]');
+    await controls.getByRole("button", { name: "Click here to start" }).click();
+    await controls.getByRole("button", { name: "Start task" }).click();
+    await expect.poll(() => page.evaluate(() => window.__testMediaRecorderStartCount)).toBe(1);
+    const minimize = page.getByRole("button", { name: "Minimize recording controls" });
+    await expect(minimize).toBeVisible();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.screenshot({
+      path: testInfo.outputPath("recording-expanded-390.png"),
+      fullPage: true,
+    });
+    await minimize.click();
+    const dot = page.getByRole("button", {
+      name: "Recording in progress. Open recording controls",
+    });
+    await expect(dot).toBeFocused();
+    const before = await dot.boundingBox();
+    expect(before?.width).toBeGreaterThanOrEqual(44);
+    await page.mouse.move(before!.x + before!.width / 2, before!.y + before!.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(40, 230, { steps: 8 });
+    await page.mouse.up();
+    await expect(dot).toBeVisible();
+    const after = await dot.boundingBox();
+    expect(after!.x).toBeLessThan(before!.x);
+    expect(after!.y).toBeLessThan(before!.y);
+    await dot.press("ArrowRight");
+    expect((await dot.boundingBox())!.x).toBeGreaterThan(after!.x);
+    if (platform === "Android") {
+      const touch = await page.context().newCDPSession(page);
+      const origin = await dot.boundingBox();
+      await touch.send("Input.dispatchTouchEvent", {
+        type: "touchStart",
+        touchPoints: [{ x: origin!.x + origin!.width / 2, y: origin!.y + origin!.height / 2 }],
+      });
+      await touch.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x: 280, y: 320 }],
+      });
+      await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await expect(dot).toBeVisible();
+      expect((await dot.boundingBox())!.x).toBeGreaterThan(origin!.x);
+      await touch.detach();
+    }
+    await expect(page.locator(".recording-phase-card__timer strong")).not.toHaveText("00:00");
+    await page.screenshot({ path: testInfo.outputPath("recording-dot-390.png"), fullPage: true });
+    await expect
+      .poll(() =>
+        page.evaluate(() => ({
+          start: window.__testMediaRecorderStartCount,
+          pause: window.__testMediaRecorderPauseCount,
+          stop: window.__testMediaRecorderStopCount,
+        })),
+      )
+      .toEqual({ start: 1, pause: 0, stop: 0 });
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await dot.click();
+    await expect(minimize).toBeFocused();
+    await page.getByRole("button", { name: "Move recorder to left edge" }).click();
+    await minimize.click();
+    expect((await dot.boundingBox())!.x).toBeLessThan(44);
+    await dot.press("ArrowRight");
+    await page.setViewportSize({ width: 320, height: 568 });
+    await expect
+      .poll(async () => {
+        const resized = await dot.boundingBox();
+        return (
+          resized &&
+          resized.x >= 0 &&
+          resized.x + resized.width <= 320 &&
+          resized.y >= 0 &&
+          resized.y + resized.height <= 568
+        );
+      })
+      .toBe(true);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(dot).toHaveCount(0);
+    await expect(minimize).toHaveCount(0);
+    await expect(controls.getByRole("button", { name: "Pause recording" })).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await minimize.click();
+    await page.evaluate(() => window.__testEndScreenShare());
+    await expect(dot).toHaveCount(0);
+    await expect(controls.getByRole("region", { name: "Uploading recording" })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.__testMediaRecorderStopCount)).toBe(1);
+    await page.evaluate(() => window.__testRecordingUploadControl?.succeed());
+    await expect(page.getByRole("heading", { name: "RECORDING UPLOADED" })).toBeVisible();
+    await expect(page.getByRole("complementary", { name: "Floating recorder" })).toBeHidden();
+  });
+}
+
+test("unsupported screen capture keeps the common setup and offers saved upload", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installMicrophoneFixture(page);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator.mediaDevices, "getDisplayMedia", { value: undefined });
+  });
+  await page.goto("/test/submission-palette?ds-user=user-avery&ds-recording=1");
+  await page.getByRole("button", { name: "Enable microphone" }).click();
+  await page.evaluate(() => {
+    window.__testMicrophoneIsLoud = true;
+  });
+  await expect(page.getByRole("img", { name: "Microphone test passed" })).toBeVisible();
+  await page.getByRole("button", { name: "Share screen" }).click();
+  await expect(page.getByText(/This browser does not support screen recording/)).toBeVisible();
+  await expect(page.getByLabel("Upload saved recording")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Get started" })).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Recording in progress. Open recording controls" }),
+  ).toHaveCount(0);
+});
+
 async function startAndFinishNativeRecording(page: Page) {
   await page.getByRole("button", { name: "Enable microphone" }).click();
   await page.evaluate(() => {
@@ -275,9 +435,12 @@ for (const viewport of [
     await expect
       .poll(() =>
         page.evaluate(
-          () =>
+          (narrow) =>
             (window.__testRecordingPipDocument?.documentElement.scrollHeight ?? 0) <=
-            window.__testRecordingPipHeight,
+            (narrow
+              ? (window.__testRecordingPipDocument?.defaultView?.innerHeight ?? 0)
+              : window.__testRecordingPipHeight),
+          viewport.width === 390,
         ),
       )
       .toBe(true);
@@ -316,18 +479,21 @@ for (const viewport of [
         page.getByPlaceholder("Add a thoughtful answer with enough detail to be genuinely useful."),
       ).toHaveCount(0);
       await expect(page.locator(".test-session__questions")).toHaveCount(0);
-      await expect
-        .poll(() =>
-          page.evaluate(
-            () =>
-              (
-                window.__testRecordingPipDocument?.getElementById(
-                  "recording-pip-submit",
-                ) as HTMLButtonElement
-              )?.disabled,
-          ),
-        )
-        .toBe(false);
+      if (viewport.width === 390) {
+        await expect(page.getByRole("complementary", { name: "Floating recorder" })).toBeHidden();
+      } else
+        await expect
+          .poll(() =>
+            page.evaluate(
+              () =>
+                (
+                  window.__testRecordingPipDocument?.getElementById(
+                    "recording-pip-submit",
+                  ) as HTMLButtonElement
+                )?.disabled,
+            ),
+          )
+          .toBe(false);
       await page.reload();
       await expect(page.getByRole("button", { name: label, exact: true })).toBeEnabled();
     });
@@ -474,9 +640,9 @@ test("floating recorder starts, pauses, resumes, and finalizes capture", async (
     )
     .toEqual({
       controlSizes: {
-        pauseHeight: 28,
-        pauseWidth: 28,
-        timerHeight: 28,
+        pauseHeight: 44,
+        pauseWidth: 44,
+        timerHeight: 44,
       },
       finishButton: "Finish recording",
       focusedAction: "recording-pip-finish",
@@ -923,7 +1089,7 @@ for (const viewport of [
           };
         }),
       )
-      .toEqual({ contentFits: true, fontSize: "14.4px", fontWeight: "400", overflowY: "visible" });
+      .toEqual({ contentFits: true, fontSize: "14px", fontWeight: "400", overflowY: "visible" });
 
     await page.evaluate(() => {
       window.__testRecordingPipDocument?.getElementById("recording-pip-next")?.click();
@@ -996,6 +1162,9 @@ for (const viewport of [
       progress: "Task 2 of 3",
     });
 
+    if (viewport.name === "mobile") {
+      await page.getByRole("button", { name: "Minimize recording controls" }).click();
+    }
     await recordingCard.getByRole("button", { name: "Complete task", exact: true }).click();
 
     await expect.poll(() => page.evaluate(() => window.__testMediaRecorderPauseCount)).toBe(3);
@@ -1023,7 +1192,7 @@ for (const viewport of [
     await expect.poll(() => page.evaluate(() => window.__testMediaRecorderResumeCount)).toBe(2);
     await expect.poll(() => page.evaluate(() => window.__testMediaRecorderStopCount)).toBe(0);
 
-    await recordingCard.getByRole("button", { name: "Start task" }).click();
+    await recordingCard.getByRole("button", { name: "Start task" }).press("Enter");
     await expect.poll(() => page.evaluate(() => window.__testMediaRecorderResumeCount)).toBe(3);
     await expect(recordingCard.getByRole("button", { name: "Finish recording" })).toBeFocused();
     await expect.poll(readPipInstruction).toMatchObject({
@@ -1047,7 +1216,9 @@ for (const viewport of [
   { name: "mobile", width: 390, height: 844 },
   { name: "desktop", width: 1440, height: 900 },
 ]) {
-  test(`microphone check unlocks screen sharing at ${viewport.name}`, async ({ page }) => {
+  test(`microphone check unlocks screen sharing at ${viewport.name}`, async ({
+    page,
+  }, testInfo) => {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await installMicrophoneFixture(page);
     await page.goto("/test/submission-palette?ds-user=user-avery&ds-recording=1");
@@ -1158,5 +1329,9 @@ for (const viewport of [
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
     );
     expect(hasHorizontalOverflow).toBe(false);
+    await page.screenshot({
+      path: testInfo.outputPath(`setup-${viewport.width}.png`),
+      fullPage: true,
+    });
   });
 }

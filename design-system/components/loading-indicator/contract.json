@@ -1,0 +1,44 @@
+{
+  "id": "loading-indicator",
+  "name": "Loading indicator",
+  "family": "feedback",
+  "version": "1.0.0",
+  "lifecycle": "stable",
+  "source": "design-system/components/loading-indicator.tsx",
+  "story": "design-system/stories/LoadingIndicator.stories.tsx",
+  "storyExport": "LoadingIndicatorContract",
+  "exportName": "LoadingIndicator",
+  "description": "An upright Test4Test mark with smooth clockwise arrows for genuine page and section loading. Optional label, description, page or section variant, and paused state. One shared animation loop and a bounded in-memory frame cache reuse work across route changes; the versioned application assets use the existing immutable browser cache. No external media, cookies, or storage are needed.",
+  "sizes": [
+    "page",
+    "section"
+  ],
+  "variants": [
+    "page",
+    "section"
+  ],
+  "states": [
+    "loading",
+    "paused",
+    "reduced-motion",
+    "long-content"
+  ],
+  "accessibleName": "The polite, atomic status uses the supplied label or “Loading page…” as its accessible name. The SVG is decorative.",
+  "controlMode": "controlled",
+  "examples": [
+    "design-system/stories/LoadingIndicator.stories.tsx#LoadingIndicatorContract"
+  ],
+  "semantics": [
+    "Use only during a real pending operation; unmount immediately when content or an error is ready",
+    "Page fills the viewport; section preserves surrounding content and navigation",
+    "Omit the label and description to show only the mark during page transitions",
+    "Reduced motion displays a stationary mark and preserves the accessible status and any supplied text",
+    "Paused, offscreen, hidden-tab, and unmounted indicators consume no animation frames",
+    "Forced colors uses CanvasText for the decorative mark",
+    "No focus changes or keyboard interaction; existing progress percentages and button loading states are retained"
+  ],
+  "keyboard": [],
+  "targetSize": 44,
+  "dependencies": [],
+  "$schema": "../../contracts/component.schema.json"
+}

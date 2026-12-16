@@ -1,0 +1,22 @@
+[
+  {
+    "template": "unread_feedback_followup_1",
+    "width": 390,
+    "overflow": false
+  },
+  {
+    "template": "unread_feedback_followup_1",
+    "width": 1440,
+    "overflow": false
+  },
+  {
+    "template": "unread_feedback_followup_2",
+    "width": 390,
+    "overflow": false
+  },
+  {
+    "template": "unread_feedback_followup_2",
+    "width": 1440,
+    "overflow": false
+  }
+]

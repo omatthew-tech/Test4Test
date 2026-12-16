@@ -868,7 +868,11 @@
   background: var(--ds-semantic-color-surface-track);
 }
 
-.progress::-webkit-progress-value,
+.progress::-webkit-progress-value {
+  border-radius: var(--ds-semantic-radius-pill);
+  background: var(--ds-semantic-color-action-primary);
+}
+
 .progress::-moz-progress-bar {
   border-radius: var(--ds-semantic-radius-pill);
   background: var(--ds-semantic-color-action-primary);

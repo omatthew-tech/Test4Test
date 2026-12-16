@@ -1,4 +1,4 @@
-import { ArrowRight, Globe, PanelsTopLeft, Star } from "lucide-react";
+import { ArrowRight, Check, Globe, PanelsTopLeft, Star } from "lucide-react";
 import {
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
@@ -23,6 +23,7 @@ import {
   Link,
   Section,
   Stack,
+  Test4TestMark,
   TextField,
   tokens,
 } from "@test4test/design-system";
@@ -665,93 +666,73 @@ function FreeFeedbackShowcase() {
   );
 }
 
-const managedTestingInquiryHref = "mailto:support@test4test.io?subject=Managed%20testing%20inquiry";
+const shopOwnerPortraits = [
+  "/images/home-shop-owner-1.webp",
+  "/images/home-shop-owner-2.webp",
+  "/images/home-shop-owner-3.webp",
+];
 
-function HomeManagedRecruitmentSection() {
-  const openManagedTestingInquiry = () => {
-    window.location.href = managedTestingInquiryHref;
-  };
-
+function HomeManagedRecruitmentSection({ onTryNow }: { onTryNow: () => void }) {
   return (
     <Section
       className={styles.managedRecruitment}
       aria-labelledby="home-managed-recruitment-title"
       data-testid="home-managed-recruitment-section"
     >
-      <Stack className={styles.managedRecruitmentContent} gap="xl">
-        <div className={styles.managedRecruitmentHeader}>
-          <Stack className={styles.managedRecruitmentHeading} gap="sm">
-            <h2 id="home-managed-recruitment-title">Go Wild</h2>
-            <p>Start recruiting users from social media, forums and communities</p>
-          </Stack>
-        </div>
-
-        <Grid className={styles.managedComparisonGrid} gap="lg">
-          <Card as="article" className={styles.managedComparisonCard}>
-            <picture className={styles.managedComparisonMedia}>
-              <source
-                media="(prefers-reduced-motion: reduce)"
-                srcSet="/images/animations/monkey-typing-source.png"
-              />
-              <img
-                alt=""
-                aria-hidden="true"
-                className={`${styles.managedComparisonImage} ${styles.managedComparisonImageMuted}`}
-                decoding="async"
-                height={561}
-                loading="lazy"
-                src="/images/animations/monkey-typing-loop.webp"
-                width={700}
-              />
-            </picture>
-            <Stack className={styles.managedComparisonCopy} gap="sm">
-              <span className={styles.managedComparisonLabel}>Other platforms</span>
-              <h3>&quot;Users&quot; come from pools</h3>
-              <p>Most users are professional survey takers, trained to get past screeners</p>
-            </Stack>
-          </Card>
-
-          <Card
-            as="article"
-            className={`${styles.managedComparisonCard} ${styles.managedPremiumCard}`}
-          >
-            <picture className={styles.managedComparisonMedia}>
-              <source
-                media="(prefers-reduced-motion: reduce)"
-                srcSet="/images/animations/monkey-vine-poster.png"
-              />
-              <img
-                alt=""
-                aria-hidden="true"
-                className={styles.managedComparisonImage}
-                decoding="async"
-                height={512}
-                loading="lazy"
-                src="/images/animations/monkey-vine-loop.webp"
-                width={768}
-              />
-            </picture>
-            <div className={styles.managedPremiumBody}>
-              <Stack className={styles.managedComparisonCopy} gap="sm">
-                <span className={`${styles.managedComparisonLabel} ${styles.managedPremiumLabel}`}>
-                  Test4Test
-                </span>
-                <h3>Recruit REAL users</h3>
-                <p>Recruit users who actually experience the problem you're trying to solve</p>
-              </Stack>
-              <Button
-                className={styles.managedRecruitmentCta}
-                onClick={openManagedTestingInquiry}
-                size="large"
-                type="button"
-              >
-                Try Test4Test Premium
-                <ArrowRight aria-hidden="true" size={20} />
-              </Button>
-            </div>
-          </Card>
-        </Grid>
+      <Stack className={styles.managedRecruitmentCopy} gap="md">
+        <Cluster className={styles.managedPremiumLabel} gap="sm">
+          <Test4TestMark className={styles.managedPremiumMark} />
+          Test4Test Premium
+        </Cluster>
+        <h2 id="home-managed-recruitment-title">Reach the people you’re building for</h2>
+        <p>
+          Tell us who should try your app. Our AI agents find real users for you. They're not
+          professional survey takers, they're actually experiencing the problem you're trying to
+          solve.
+        </p>
+        <Button
+          className={styles.managedRecruitmentCta}
+          onClick={onTryNow}
+          size="large"
+          type="button"
+        >
+          Try now
+          <ArrowRight aria-hidden="true" size={20} />
+        </Button>
       </Stack>
+
+      <Card as="figure" className={styles.managedAudience} raised>
+        <Grid className={styles.managedPortraits} gap="sm">
+          {shopOwnerPortraits.map((src) => (
+            <img
+              key={src}
+              alt=""
+              src={src}
+              width={384}
+              height={384}
+              loading="lazy"
+              decoding="async"
+            />
+          ))}
+        </Grid>
+        <figcaption>
+          <h3>First time business owners</h3>
+          <Stack as="ul" gap="sm" role="list">
+            <li>
+              <Check aria-hidden="true" size={20} />
+              Struggles to setup social media ads
+            </li>
+            <li>
+              <Check aria-hidden="true" size={20} />
+              No idea what AI agents are
+            </li>
+            <li>
+              <Check aria-hidden="true" size={20} />
+              Just wants to sell their homemade products
+            </li>
+          </Stack>
+        </figcaption>
+      </Card>
     </Section>
   );
 }
@@ -1345,7 +1326,7 @@ export function HomePage() {
               </Stack>
             </Section>
 
-            <HomeManagedRecruitmentSection />
+            <HomeManagedRecruitmentSection onTryNow={startSubmission} />
 
             {showRetiredHomeSections ? (
               <>

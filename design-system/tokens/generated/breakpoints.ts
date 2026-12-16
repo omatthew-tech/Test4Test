@@ -1,5 +1,5 @@
 /* Generated from design-system/tokens/source/tokens.json.
- * Source SHA-256: 20dc32da0c6285748c7a69c1218af52dc4e3920c134df5cf60c8b45f0b519f70
+ * Source SHA-256: 8355655f2362a8c9b510f08b5980372975884a73ecaf650024241f2d351a1b4c
  * Do not edit manually.
  */
 export const breakpoints = {

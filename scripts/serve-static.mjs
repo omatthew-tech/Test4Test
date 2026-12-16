@@ -17,7 +17,7 @@ const contentTypes = {
   ".woff2": "font/woff2",
 };
 
-export function createStaticServer(directoryInput, portInput) {
+export function createStaticServer(directoryInput, portInput, { spaFallback = false } = {}) {
   const directory = resolve(directoryInput ?? "");
   const port = Number(portInput ?? 0);
 
@@ -43,8 +43,14 @@ export function createStaticServer(directoryInput, portInput) {
       filePath = join(filePath, "index.html");
     }
     if (!existsSync(filePath) || !statSync(filePath).isFile()) {
-      response.writeHead(404).end("Not found");
-      return;
+      // Match the live Worker's SPA routes without masking missing asset files.
+      if (spaFallback && request.method === "GET" && !extname(requestPath)) {
+        filePath = join(directory, "index.html");
+      }
+      if (!existsSync(filePath) || !statSync(filePath).isFile()) {
+        response.writeHead(404).end("Not found");
+        return;
+      }
     }
 
     response.writeHead(200, {

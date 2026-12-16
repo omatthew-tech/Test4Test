@@ -3,10 +3,31 @@
   "version": "1.0.0",
   "exceptions": [
     {
-      "id": "logo-loading-preview-motion",
+      "id": "home-premium-action-color",
       "owner": "Test4Test",
-      "scope": "The standalone loading concept in design-mockups/logo-loading-2026-10-27/preview.tsx and preview.module.css.",
-      "rationale": "The design owner requested a page-loading preview, then refined it so the logo stays upright while only its arrows travel clockwise. This permits a steady loop at twelve times the semantic interaction duration (1440 ms per circuit), with SVG centerline, stroke, and arrowhead geometry derived from the canonical mark. Arrow positions and tangents are calculated along a fixed rounded rectangle; the entire logo never rotates. Existing transition timings alone are too short for a readable circuit. The canonical Test4TestMark is retained for completion and reduced motion. Semantic colors, type, spacing, and size tokens are reused. The preview includes pause and completion controls, suspends animation in hidden tabs, disables movement under reduced motion, and retains a visible text status. This exception is limited to the design preview; production loading behavior is unchanged.",
+      "scope": "The Premium mark, label, checkmarks and Try now button in src/pages/HomePage.module.css.",
+      "rationale": "The champagne panel distinguishes Premium recruitment from the blue free feedback panel. Its action and accents use the existing amber palette through Premium tokens. Keyboard focus and all other primary actions keep the standard Aegean color.",
+      "expires": "2027-06-16"
+    },
+    {
+      "id": "unread-feedback-email-template-reuse",
+      "owner": "Test4Test Backend",
+      "scope": "The two unread feedback follow-up templates cloned by supabase/migrations/20261031234944_unread_feedback_followups.sql.",
+      "rationale": "The owner approved follow-up email copy using the existing notification presentation. These two templates inherit its existing inline email styles, including the orange View Feedback button, without adding visual constants or changing the original template. Email-client compatibility requires inline styles; word wrapping is added so long app names and credential links fit narrow viewports. A future transactional-email design migration can replace the inherited presentation with canonical token output.",
+      "expires": "2027-01-31"
+    },
+    {
+      "id": "responsive-recording-overlay",
+      "owner": "Test4Test",
+      "scope": "The route-local recording overlay in src/pages/TestSessionPage.tsx, useRecordingOverlay.ts, TestSessionPage.module.css, and RecordingPip.module.css.",
+      "rationale": "The owner requested the desktop recording workflow on mobile with a draggable minimized dot. The existing imperative document-PiP renderer is reused in a same-origin iframe to preserve all recording controls and state transitions. Its existing button markup remains token styled; new minimize, dock, and dot controls use the canonical IconButton. Runtime dot coordinates and measured iframe height are geometry. Stacking level 30 places the nonmodal recorder over page content and below dialogs; no semantic stacking token exists. The overlay is confined to the Test4Test page and cannot appear over other apps or tabs. Dot targets stay 44px, keyboard movement and single-tap edge docking are available, and minimized state ends on capture completion, pause, or task readiness.",
+      "expires": "2027-01-31"
+    },
+    {
+      "id": "brand-loading-motion",
+      "owner": "Test4Test",
+      "scope": "LoadingIndicator, loading-motion.ts, and loading-geometry.ts under design-system/components, their use in real page and section loading states, and the design-mockups/logo-loading-2026-10-27 preview.",
+      "rationale": "The design owner approved smooth clockwise arrows within an upright logo and requested integration into the identified page and section loading states. This permits a steady loop at sixteen times the semantic interaction duration (1920 ms per circuit). Each arrow is a single connected outline bent along the canonical mark's fixed rounded-rectangle centerline. Runtime SVG geometry is cached in a bounded shared set of 60 half-circuit frames; a fixed half-turn copy supplies the opposing arrow. One shared animation scheduler runs only for visible, active indicators and stops for reduced motion, hidden tabs, offscreen content, and unmounting. Semantic colors, typography, sizing, and spacing are retained. The indicator never adds an artificial loading delay, and uploads, button actions, processing messages, and stable-geometry skeletons retain their specific feedback. No external media or client storage is required.",
       "expires": "2027-01-27"
     },
     {
@@ -132,15 +153,8 @@
       "id": "home-trusted-by-autoplay",
       "owner": "Test4Test",
       "scope": "The token-sized, continuously looping left-to-right card track in the Trusted by section of src/pages/HomePage.tsx and src/pages/HomePage.module.css.",
-      "rationale": "The design owner explicitly requested continuous left-to-right movement for the public Earn-card showcase. The exception is limited to the long linear loop; the section provides pause and resume controls, pauses on hover and focus, removes autoplay for reduced motion, and keeps all layout and card presentation design-system controlled.",
+      "rationale": "The design owner explicitly requested continuous left-to-right movement for the public Earn-card showcase. On 2026-10-27 the owner requested that hovering keep the logo strip moving. The exception is limited to the long linear loop; the section pauses on focus, removes autoplay for reduced motion, and keeps all layout and card presentation design-system controlled.",
       "expires": "2027-08-27"
-    },
-    {
-      "id": "home-managed-comparison-media",
-      "owner": "Test4Test",
-      "scope": "The supplied looping monkey media and muted grayscale treatment in the managed-recruitment comparison section of src/pages/HomePage.tsx and src/pages/HomePage.module.css.",
-      "rationale": "The design owner explicitly selected these two photographic loops, requested that the competitor image receive a lower-attention grayscale treatment, and requested an uncluttered comparison without a visible animation control. The exception is limited to the supplied media and its filter/opacity values; the section serves static posters for reduced motion, hides decorative imagery from assistive technology, and keeps layout, color, typography, spacing, borders, and controls design-system token controlled.",
-      "expires": "2027-08-28"
     },
     {
       "id": "supabase-transactional-email-functions",

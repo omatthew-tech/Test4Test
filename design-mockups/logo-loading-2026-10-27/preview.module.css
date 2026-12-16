@@ -17,6 +17,11 @@
   text-align: center;
 }
 
+.loading [data-loading-loop] {
+  inline-size: calc(var(--ds-semantic-size-icon-large) * 3);
+  block-size: calc(var(--ds-semantic-size-icon-large) * 3);
+}
+
 .markFrame {
   display: grid;
   place-items: center;

@@ -9,7 +9,7 @@ import {
   IconButton,
   Link,
   PageHeader,
-  Skeleton,
+  LoadingIndicator,
   Select,
   Stack,
   Surface,
@@ -156,7 +156,7 @@ export function RecordingViewPage() {
             }
           />
         ) : (
-          <Skeleton label="Checking feedback access" />
+          <LoadingIndicator label="Checking feedback access" />
         )}
         <Cluster>
           <Link to="/analytics">Back to analytics</Link>
@@ -284,7 +284,7 @@ function RecordingPreviewContent({ simulation }: { simulation: boolean }) {
               </div>
             ) : !media.url ? (
               <div className={styles.playerStatus}>
-                <Skeleton label="Preparing recording preview" />
+                <LoadingIndicator label="Preparing recording preview" />
               </div>
             ) : (
               <VideoPlayer
@@ -612,14 +612,8 @@ function RecordingContent() {
                   ))}
                 </Stack>
               ) : currentPlayback.status === "loading" ? (
-                <div
-                  className={styles.playerStatus}
-                  aria-busy="true"
-                  aria-live="polite"
-                  role="status"
-                >
-                  <span className="ds-sr-only">Loading recording</span>
-                  <Skeleton className={styles.playerSkeleton} />
+                <div className={styles.playerStatus}>
+                  <LoadingIndicator label="Loading recording" />
                 </div>
               ) : currentPlayback.status === "error" ? (
                 <div className={styles.playerStatus}>

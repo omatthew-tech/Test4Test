@@ -1,0 +1,413 @@
+
+Running 321 tests using 1 worker
+
+(node:10668) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok   1 tests\playwright\a11y.spec.ts:58:3 › shared-clip has no unaccepted automatically detectable WCAG A or AA violations (1.6s)
+  ok   2 tests\playwright\a11y.spec.ts:58:3 › messages has no unaccepted automatically detectable WCAG A or AA violations (778ms)
+  ok   3 tests\playwright\a11y.spec.ts:58:3 › message-conversation has no unaccepted automatically detectable WCAG A or AA violations (611ms)
+  ok   4 tests\playwright\a11y.spec.ts:58:3 › home has no unaccepted automatically detectable WCAG A or AA violations (651ms)
+  ok   5 tests\playwright\a11y.spec.ts:58:3 › sign-in has no unaccepted automatically detectable WCAG A or AA violations (653ms)
+  ok   6 tests\playwright\a11y.spec.ts:58:3 › submit-test has no unaccepted automatically detectable WCAG A or AA violations (581ms)
+  ok   7 tests\playwright\a11y.spec.ts:58:3 › verify has no unaccepted automatically detectable WCAG A or AA violations (562ms)
+  ok   8 tests\playwright\a11y.spec.ts:58:3 › tester-landing has no unaccepted automatically detectable WCAG A or AA violations (533ms)
+  ok   9 tests\playwright\a11y.spec.ts:58:3 › tester-signup has no unaccepted automatically detectable WCAG A or AA violations (552ms)
+  ok  10 tests\playwright\a11y.spec.ts:58:3 › blog has no unaccepted automatically detectable WCAG A or AA violations (556ms)
+  ok  11 tests\playwright\a11y.spec.ts:58:3 › blog-post has no unaccepted automatically detectable WCAG A or AA violations (523ms)
+  ok  12 tests\playwright\a11y.spec.ts:58:3 › earn has no unaccepted automatically detectable WCAG A or AA violations (518ms)
+  ok  13 tests\playwright\a11y.spec.ts:58:3 › earn-tester-locked has no unaccepted automatically detectable WCAG A or AA violations (533ms)
+  ok  14 tests\playwright\a11y.spec.ts:58:3 › earn-tester-unlocked-paid has no unaccepted automatically detectable WCAG A or AA violations (508ms)
+  ok  15 tests\playwright\a11y.spec.ts:58:3 › earn-tester-unlocked-empty has no unaccepted automatically detectable WCAG A or AA violations (505ms)
+  ok  16 tests\playwright\a11y.spec.ts:58:3 › share has no unaccepted automatically detectable WCAG A or AA violations (532ms)
+  ok  17 tests\playwright\a11y.spec.ts:58:3 › analytics has no unaccepted automatically detectable WCAG A or AA violations (515ms)
+  ok  18 tests\playwright\a11y.spec.ts:58:3 › recording-view has no unaccepted automatically detectable WCAG A or AA violations (545ms)
+  ok  19 tests\playwright\a11y.spec.ts:58:3 › shared-recording has no unaccepted automatically detectable WCAG A or AA violations (563ms)
+  ok  20 tests\playwright\a11y.spec.ts:58:3 › email-preview has no unaccepted automatically detectable WCAG A or AA violations (497ms)
+  ok  21 tests\playwright\a11y.spec.ts:58:3 › test-session has no unaccepted automatically detectable WCAG A or AA violations (524ms)
+  ok  22 tests\playwright\a11y.spec.ts:58:3 › test-session-recording has no unaccepted automatically detectable WCAG A or AA violations (576ms)
+  ok  23 tests\playwright\a11y.spec.ts:58:3 › test-success has no unaccepted automatically detectable WCAG A or AA violations (561ms)
+  ok  24 tests\playwright\a11y.spec.ts:58:3 › test-success-tester has no unaccepted automatically detectable WCAG A or AA violations (595ms)
+  ok  25 tests\playwright\a11y.spec.ts:58:3 › submissions has no unaccepted automatically detectable WCAG A or AA violations (618ms)
+  ok  26 tests\playwright\a11y.spec.ts:58:3 › revise-response has no unaccepted automatically detectable WCAG A or AA violations (551ms)
+  ok  27 tests\playwright\a11y.spec.ts:58:3 › credits has no unaccepted automatically detectable WCAG A or AA violations (601ms)
+  ok  28 tests\playwright\a11y.spec.ts:58:3 › buy-credits has no unaccepted automatically detectable WCAG A or AA violations (570ms)
+  ok  29 tests\playwright\a11y.spec.ts:58:3 › profile has no unaccepted automatically detectable WCAG A or AA violations (542ms)
+  ok  30 tests\playwright\a11y.spec.ts:58:3 › profile-tester has no unaccepted automatically detectable WCAG A or AA violations (549ms)
+  ok  31 tests\playwright\a11y.spec.ts:58:3 › admin has no unaccepted automatically detectable WCAG A or AA violations (520ms)
+  ok  32 tests\playwright\a11y.spec.ts:58:3 › banned has no unaccepted automatically detectable WCAG A or AA violations (543ms)
+  ok  33 tests\playwright\a11y.spec.ts:58:3 › not-found-fallback has no unaccepted automatically detectable WCAG A or AA violations (507ms)
+  ok  34 tests\playwright\a11y.spec.ts:95:3 › shared-clip reflows at 320 CSS pixels (234ms)
+  ok  35 tests\playwright\a11y.spec.ts:105:3 › shared-clip supports 200% text enlargement (269ms)
+  ok  36 tests\playwright\a11y.spec.ts:118:3 › shared-clip supports forced colors and reduced motion (292ms)
+  ok  37 tests\playwright\a11y.spec.ts:95:3 › messages reflows at 320 CSS pixels (275ms)
+  ok  38 tests\playwright\a11y.spec.ts:105:3 › messages supports 200% text enlargement (260ms)
+  ok  39 tests\playwright\a11y.spec.ts:118:3 › messages supports forced colors and reduced motion (230ms)
+  ok  40 tests\playwright\a11y.spec.ts:95:3 › message-conversation reflows at 320 CSS pixels (327ms)
+  ok  41 tests\playwright\a11y.spec.ts:105:3 › message-conversation supports 200% text enlargement (311ms)
+  ok  42 tests\playwright\a11y.spec.ts:118:3 › message-conversation supports forced colors and reduced motion (240ms)
+  ok  43 tests\playwright\a11y.spec.ts:95:3 › home reflows at 320 CSS pixels (235ms)
+  ok  44 tests\playwright\a11y.spec.ts:105:3 › home supports 200% text enlargement (255ms)
+  ok  45 tests\playwright\a11y.spec.ts:118:3 › home supports forced colors and reduced motion (243ms)
+  ok  46 tests\playwright\a11y.spec.ts:95:3 › sign-in reflows at 320 CSS pixels (222ms)
+  ok  47 tests\playwright\a11y.spec.ts:105:3 › sign-in supports 200% text enlargement (266ms)
+  ok  48 tests\playwright\a11y.spec.ts:118:3 › sign-in supports forced colors and reduced motion (222ms)
+  ok  49 tests\playwright\a11y.spec.ts:95:3 › submit-test reflows at 320 CSS pixels (235ms)
+  ok  50 tests\playwright\a11y.spec.ts:105:3 › submit-test supports 200% text enlargement (267ms)
+  ok  51 tests\playwright\a11y.spec.ts:118:3 › submit-test supports forced colors and reduced motion (222ms)
+  ok  52 tests\playwright\a11y.spec.ts:95:3 › verify reflows at 320 CSS pixels (278ms)
+  ok  53 tests\playwright\a11y.spec.ts:105:3 › verify supports 200% text enlargement (295ms)
+  ok  54 tests\playwright\a11y.spec.ts:118:3 › verify supports forced colors and reduced motion (276ms)
+  ok  55 tests\playwright\a11y.spec.ts:95:3 › tester-landing reflows at 320 CSS pixels (333ms)
+  ok  56 tests\playwright\a11y.spec.ts:105:3 › tester-landing supports 200% text enlargement (261ms)
+  ok  57 tests\playwright\a11y.spec.ts:118:3 › tester-landing supports forced colors and reduced motion (231ms)
+  ok  58 tests\playwright\a11y.spec.ts:95:3 › tester-signup reflows at 320 CSS pixels (256ms)
+  ok  59 tests\playwright\a11y.spec.ts:105:3 › tester-signup supports 200% text enlargement (276ms)
+  ok  60 tests\playwright\a11y.spec.ts:118:3 › tester-signup supports forced colors and reduced motion (248ms)
+  ok  61 tests\playwright\a11y.spec.ts:95:3 › blog reflows at 320 CSS pixels (243ms)
+  ok  62 tests\playwright\a11y.spec.ts:105:3 › blog supports 200% text enlargement (261ms)
+  ok  63 tests\playwright\a11y.spec.ts:118:3 › blog supports forced colors and reduced motion (269ms)
+  ok  64 tests\playwright\a11y.spec.ts:95:3 › blog-post reflows at 320 CSS pixels (271ms)
+  ok  65 tests\playwright\a11y.spec.ts:105:3 › blog-post supports 200% text enlargement (294ms)
+  ok  66 tests\playwright\a11y.spec.ts:118:3 › blog-post supports forced colors and reduced motion (266ms)
+  ok  67 tests\playwright\a11y.spec.ts:95:3 › earn reflows at 320 CSS pixels (229ms)
+  ok  68 tests\playwright\a11y.spec.ts:105:3 › earn supports 200% text enlargement (258ms)
+  ok  69 tests\playwright\a11y.spec.ts:118:3 › earn supports forced colors and reduced motion (237ms)
+  ok  70 tests\playwright\a11y.spec.ts:95:3 › earn-tester-locked reflows at 320 CSS pixels (316ms)
+  ok  71 tests\playwright\a11y.spec.ts:105:3 › earn-tester-locked supports 200% text enlargement (285ms)
+  ok  72 tests\playwright\a11y.spec.ts:118:3 › earn-tester-locked supports forced colors and reduced motion (237ms)
+  ok  73 tests\playwright\a11y.spec.ts:95:3 › earn-tester-unlocked-paid reflows at 320 CSS pixels (269ms)
+  ok  74 tests\playwright\a11y.spec.ts:105:3 › earn-tester-unlocked-paid supports 200% text enlargement (313ms)
+  ok  75 tests\playwright\a11y.spec.ts:118:3 › earn-tester-unlocked-paid supports forced colors and reduced motion (291ms)
+  ok  76 tests\playwright\a11y.spec.ts:95:3 › earn-tester-unlocked-empty reflows at 320 CSS pixels (251ms)
+  ok  77 tests\playwright\a11y.spec.ts:105:3 › earn-tester-unlocked-empty supports 200% text enlargement (279ms)
+  ok  78 tests\playwright\a11y.spec.ts:118:3 › earn-tester-unlocked-empty supports forced colors and reduced motion (242ms)
+  ok  79 tests\playwright\a11y.spec.ts:95:3 › share reflows at 320 CSS pixels (260ms)
+  ok  80 tests\playwright\a11y.spec.ts:105:3 › share supports 200% text enlargement (274ms)
+  ok  81 tests\playwright\a11y.spec.ts:118:3 › share supports forced colors and reduced motion (239ms)
+  ok  82 tests\playwright\a11y.spec.ts:95:3 › analytics reflows at 320 CSS pixels (265ms)
+  ok  83 tests\playwright\a11y.spec.ts:105:3 › analytics supports 200% text enlargement (228ms)
+  ok  84 tests\playwright\a11y.spec.ts:118:3 › analytics supports forced colors and reduced motion (237ms)
+  ok  85 tests\playwright\a11y.spec.ts:95:3 › recording-view reflows at 320 CSS pixels (252ms)
+  ok  86 tests\playwright\a11y.spec.ts:105:3 › recording-view supports 200% text enlargement (273ms)
+  ok  87 tests\playwright\a11y.spec.ts:118:3 › recording-view supports forced colors and reduced motion (221ms)
+  ok  88 tests\playwright\a11y.spec.ts:95:3 › shared-recording reflows at 320 CSS pixels (237ms)
+  ok  89 tests\playwright\a11y.spec.ts:105:3 › shared-recording supports 200% text enlargement (261ms)
+  ok  90 tests\playwright\a11y.spec.ts:118:3 › shared-recording supports forced colors and reduced motion (220ms)
+  ok  91 tests\playwright\a11y.spec.ts:95:3 › email-preview reflows at 320 CSS pixels (217ms)
+  ok  92 tests\playwright\a11y.spec.ts:105:3 › email-preview supports 200% text enlargement (259ms)
+  ok  93 tests\playwright\a11y.spec.ts:118:3 › email-preview supports forced colors and reduced motion (215ms)
+  ok  94 tests\playwright\a11y.spec.ts:95:3 › test-session reflows at 320 CSS pixels (225ms)
+  ok  95 tests\playwright\a11y.spec.ts:105:3 › test-session supports 200% text enlargement (241ms)
+  ok  96 tests\playwright\a11y.spec.ts:118:3 › test-session supports forced colors and reduced motion (228ms)
+  ok  97 tests\playwright\a11y.spec.ts:95:3 › test-session-recording reflows at 320 CSS pixels (298ms)
+  ok  98 tests\playwright\a11y.spec.ts:105:3 › test-session-recording supports 200% text enlargement (259ms)
+  ok  99 tests\playwright\a11y.spec.ts:118:3 › test-session-recording supports forced colors and reduced motion (235ms)
+  ok 100 tests\playwright\a11y.spec.ts:95:3 › test-success reflows at 320 CSS pixels (282ms)
+  ok 101 tests\playwright\a11y.spec.ts:105:3 › test-success supports 200% text enlargement (279ms)
+  ok 102 tests\playwright\a11y.spec.ts:118:3 › test-success supports forced colors and reduced motion (251ms)
+  ok 103 tests\playwright\a11y.spec.ts:95:3 › test-success-tester reflows at 320 CSS pixels (242ms)
+  ok 104 tests\playwright\a11y.spec.ts:105:3 › test-success-tester supports 200% text enlargement (277ms)
+  ok 105 tests\playwright\a11y.spec.ts:118:3 › test-success-tester supports forced colors and reduced motion (237ms)
+  ok 106 tests\playwright\a11y.spec.ts:95:3 › submissions reflows at 320 CSS pixels (223ms)
+  ok 107 tests\playwright\a11y.spec.ts:105:3 › submissions supports 200% text enlargement (280ms)
+  ok 108 tests\playwright\a11y.spec.ts:118:3 › submissions supports forced colors and reduced motion (287ms)
+  ok 109 tests\playwright\a11y.spec.ts:95:3 › revise-response reflows at 320 CSS pixels (258ms)
+  ok 110 tests\playwright\a11y.spec.ts:105:3 › revise-response supports 200% text enlargement (271ms)
+  ok 111 tests\playwright\a11y.spec.ts:118:3 › revise-response supports forced colors and reduced motion (254ms)
+  ok 112 tests\playwright\a11y.spec.ts:95:3 › credits reflows at 320 CSS pixels (261ms)
+  ok 113 tests\playwright\a11y.spec.ts:105:3 › credits supports 200% text enlargement (269ms)
+  ok 114 tests\playwright\a11y.spec.ts:118:3 › credits supports forced colors and reduced motion (243ms)
+  ok 115 tests\playwright\a11y.spec.ts:95:3 › buy-credits reflows at 320 CSS pixels (319ms)
+  ok 116 tests\playwright\a11y.spec.ts:105:3 › buy-credits supports 200% text enlargement (330ms)
+  ok 117 tests\playwright\a11y.spec.ts:118:3 › buy-credits supports forced colors and reduced motion (243ms)
+  ok 118 tests\playwright\a11y.spec.ts:95:3 › profile reflows at 320 CSS pixels (282ms)
+  ok 119 tests\playwright\a11y.spec.ts:105:3 › profile supports 200% text enlargement (324ms)
+  ok 120 tests\playwright\a11y.spec.ts:118:3 › profile supports forced colors and reduced motion (317ms)
+  ok 121 tests\playwright\a11y.spec.ts:95:3 › profile-tester reflows at 320 CSS pixels (292ms)
+  ok 122 tests\playwright\a11y.spec.ts:105:3 › profile-tester supports 200% text enlargement (281ms)
+  ok 123 tests\playwright\a11y.spec.ts:118:3 › profile-tester supports forced colors and reduced motion (239ms)
+  ok 124 tests\playwright\a11y.spec.ts:95:3 › admin reflows at 320 CSS pixels (303ms)
+  ok 125 tests\playwright\a11y.spec.ts:105:3 › admin supports 200% text enlargement (329ms)
+  ok 126 tests\playwright\a11y.spec.ts:118:3 › admin supports forced colors and reduced motion (245ms)
+  ok 127 tests\playwright\a11y.spec.ts:95:3 › banned reflows at 320 CSS pixels (240ms)
+  ok 128 tests\playwright\a11y.spec.ts:105:3 › banned supports 200% text enlargement (250ms)
+  ok 129 tests\playwright\a11y.spec.ts:118:3 › banned supports forced colors and reduced motion (244ms)
+  ok 130 tests\playwright\a11y.spec.ts:95:3 › not-found-fallback reflows at 320 CSS pixels (260ms)
+  ok 131 tests\playwright\a11y.spec.ts:105:3 › not-found-fallback supports 200% text enlargement (264ms)
+  ok 132 tests\playwright\a11y.spec.ts:118:3 › not-found-fallback supports forced colors and reduced motion (254ms)
+  ok 133 tests\playwright\a11y.spec.ts:125:1 › home preserves visible keyboard focus (1.1s)
+  ok 134 tests\playwright\a11y.spec.ts:140:1 › mobile navigation closes with Escape and restores focus (1.1s)
+  ok 135 tests\playwright\a11y.spec.ts:152:1 › account dialog traps focus, closes with Escape, and restores focus (1.2s)
+  ok 136 tests\playwright\buy-credits.journeys.spec.ts:8:3 › buy credits selection and navigation at 390px (2.5s)
+  ok 137 tests\playwright\buy-credits.journeys.spec.ts:8:3 › buy credits selection and navigation at 1440px (2.7s)
+  ok 138 tests\playwright\chat.journeys.spec.ts:8:3 › My Reviews starts a new conversation at 390px (5.1s)
+  ok 139 tests\playwright\chat.journeys.spec.ts:77:3 › chat inbox and conversation at 390px (3.6s)
+  ok 140 tests\playwright\chat.journeys.spec.ts:135:3 › chat app website link at 390px (1.5s)
+  ok 141 tests\playwright\chat.journeys.spec.ts:170:3 › chat email at 390px (2.8s)
+  ok 142 tests\playwright\chat.journeys.spec.ts:8:3 › My Reviews starts a new conversation at 1440px (4.9s)
+  ok 143 tests\playwright\chat.journeys.spec.ts:77:3 › chat inbox and conversation at 1440px (3.4s)
+  ok 144 tests\playwright\chat.journeys.spec.ts:135:3 › chat app website link at 1440px (1.5s)
+  ok 145 tests\playwright\chat.journeys.spec.ts:170:3 › chat email at 1440px (2.7s)
+  ok 146 tests\playwright\chat.journeys.spec.ts:206:1 › chat deep link preserves its destination through sign-in (326ms)
+  ok 147 tests\playwright\earn-descriptions.journeys.spec.ts:15:5 › Earn long descriptions expand independently at 390px (1.9s)
+  ok 148 tests\playwright\earn-descriptions.journeys.spec.ts:15:5 › Earn unbroken descriptions expand independently at 390px (1.9s)
+  ok 149 tests\playwright\earn-descriptions.journeys.spec.ts:15:5 › Earn long descriptions expand independently at 1440px (1.9s)
+  ok 150 tests\playwright\earn-descriptions.journeys.spec.ts:15:5 › Earn unbroken descriptions expand independently at 1440px (1.8s)
+  ok 151 tests\playwright\earn-descriptions.journeys.spec.ts:92:1 › Earn detects overflow again when a description reflows (1.2s)
+  ok 152 tests\playwright\earn-experiment-journeys.spec.ts:15:5 › Earn experiment A at 390px (2.6s)
+  ok 153 tests\playwright\earn-experiment-journeys.spec.ts:15:5 › Earn experiment B at 390px (2.6s)
+  ok 154 tests\playwright\earn-experiment-journeys.spec.ts:61:3 › Admin experiment aggregates at 390px (1.8s)
+  ok 155 tests\playwright\earn-experiment-journeys.spec.ts:15:5 › Earn experiment A at 1440px (2.5s)
+  ok 156 tests\playwright\earn-experiment-journeys.spec.ts:15:5 › Earn experiment B at 1440px (2.6s)
+  ok 157 tests\playwright\earn-experiment-journeys.spec.ts:61:3 › Admin experiment aggregates at 1440px (1.7s)
+  ok 158 tests\playwright\earn-rank-animation.journeys.spec.ts:37:3 › rank-up motion preserves the Earn list at 390px (2.2s)
+  ok 159 tests\playwright\earn-rank-animation.journeys.spec.ts:37:3 › rank-up motion preserves the Earn list at 1440px (2.2s)
+  ok 160 tests\playwright\earn-rank-animation.journeys.spec.ts:103:1 › reduced motion keeps the credit confirmation without moving cards (2.1s)
+  ok 161 tests\playwright\earn-welcome-journeys.spec.ts:14:3 › earn welcome announcement is readable and disappears after a credited test at 1440px (2.4s)
+  ok 162 tests\playwright\earn-welcome-journeys.spec.ts:14:3 › earn welcome announcement is readable and disappears after a credited test at 390px (2.5s)
+  ok 163 tests\playwright\feedback-credit-unlocks.journeys.spec.ts:29:3 › feedback credit gate at 390px (3.8s)
+  ok 164 tests\playwright\feedback-credit-unlocks.journeys.spec.ts:64:3 › test-account credit preview at 390px (3.1s)
+  ok 165 tests\playwright\feedback-credit-unlocks.journeys.spec.ts:29:3 › feedback credit gate at 1440px (3.9s)
+  ok 166 tests\playwright\feedback-credit-unlocks.journeys.spec.ts:64:3 › test-account credit preview at 1440px (3.0s)
+  ok 167 tests\playwright\feedback-email.journeys.spec.ts:13:3 › legacy feedback email opens its test recording at 390px (836ms)
+  ok 168 tests\playwright\feedback-email.journeys.spec.ts:13:3 › legacy feedback email opens its test recording at 1440px (1.3s)
+  ok 169 tests\playwright\feedback-email.journeys.spec.ts:35:1 › legacy feedback email preserves its test and tracking through sign-in (1.4s)
+  ok 170 tests\playwright\feedback-email.journeys.spec.ts:44:1 › unavailable feedback email test cannot open another test's recording (644ms)
+  ok 171 tests\playwright\founder-earn-rank.journeys.spec.ts:31:3 › personalized onboarding rank animation at 390px (1.6s)
+  ok 172 tests\playwright\founder-earn-rank.journeys.spec.ts:31:3 › personalized onboarding rank animation at 1440px (1.7s)
+  ok 173 tests\playwright\founder-earn-rank.journeys.spec.ts:117:1 › reduced motion shows the final order with another user's app (1.1s)
+  ok 174 tests\playwright\founder-welcome.journeys.spec.ts:23:3 › welcome tour, keyboard focus and platform handoff at 390px (4.1s)
+  ok 175 tests\playwright\founder-welcome.journeys.spec.ts:23:3 › welcome tour, keyboard focus and platform handoff at 1440px (4.4s)
+  ok 176 tests\playwright\founder-welcome.journeys.spec.ts:113:5 › X permanently dismisses screen 2 (2.1s)
+  ok 177 tests\playwright\founder-welcome.journeys.spec.ts:113:5 › X permanently dismisses screen 3 (2.1s)
+  ok 178 tests\playwright\founder-welcome.journeys.spec.ts:113:5 › X permanently dismisses screen 4 (2.1s)
+  ok 179 tests\playwright\founder-welcome.journeys.spec.ts:113:5 › Escape permanently dismisses screen 1 (2.0s)
+  ok 180 tests\playwright\founder-welcome.journeys.spec.ts:113:5 › Escape permanently dismisses screen 2 (2.0s)
+  ok 181 tests\playwright\founder-welcome.journeys.spec.ts:113:5 › Escape permanently dismisses screen 3 (2.1s)
+  ok 182 tests\playwright\founder-welcome.journeys.spec.ts:113:5 › Escape permanently dismisses screen 4 (2.1s)
+  ok 183 tests\playwright\founder-welcome.journeys.spec.ts:128:1 › backdrop does not dismiss and unfinished progress restarts (2.0s)
+  ok 184 tests\playwright\founder-welcome.journeys.spec.ts:138:3 › share tutorial remains static with reduced-motion (1.2s)
+  ok 185 tests\playwright\founder-welcome.journeys.spec.ts:138:3 › share tutorial remains static with save-data (1.2s)
+  ok 186 tests\playwright\founder-welcome.journeys.spec.ts:170:1 › share tutorial keeps its poster and instructions if video loading fails (1.2s)
+  ok 187 tests\playwright\home-earn-video-journeys.spec.ts:13:3 › home credit demo loads on visibility without changing the frame at 1440px (1.5s)
+  ok 188 tests\playwright\home-earn-video-journeys.spec.ts:13:3 › home credit demo loads on visibility without changing the frame at 390px (1.4s)
+  ok 189 tests\playwright\home-earn-video-journeys.spec.ts:59:3 › home credit demo shows the earned-credit still for reduced-motion (1.1s)
+  ok 190 tests\playwright\home-earn-video-journeys.spec.ts:59:3 › home credit demo shows the earned-credit still for save-data (1.2s)
+  ok 191 tests\playwright\home-earn-video-journeys.spec.ts:90:1 › home credit demo falls back to its confirmation when the video cannot load (1.1s)
+  ok 192 tests\playwright\home-how-it-works-journeys.spec.ts:51:1 › mobile how-it-works fades complete cards in order without controls or layout shifts (5.2s)
+  ok 193 tests\playwright\home-how-it-works-journeys.spec.ts:96:1 › mobile how-it-works suspends offscreen and in hidden tabs with a fresh reading interval (3.9s)
+  ok 194 tests\playwright\home-how-it-works-journeys.spec.ts:138:1 › desktop background colors move together while screenshots, copy, and white gaps stay fixed (1.6s)
+  ok 195 tests\playwright\home-how-it-works-journeys.spec.ts:198:1 › reduced motion and forced colors restore complete static screenshot panels (1.3s)
+  ok 196 tests\playwright\home-how-it-works-journeys.spec.ts:218:1 › how-it-works restores static cards for reduced motion and tablet or desktop widths (3.8s)
+  ok 197 tests\playwright\home-share-video-journeys.spec.ts:14:3 › home sharing demo loads on visibility and preserves the media frame at 1440px (1.9s)
+  ok 198 tests\playwright\home-share-video-journeys.spec.ts:14:3 › home sharing demo loads on visibility and preserves the media frame at 390px (1.7s)
+  ok 199 tests\playwright\home-share-video-journeys.spec.ts:63:3 › home sharing demo stays static for reduced-motion (1.1s)
+  ok 200 tests\playwright\home-share-video-journeys.spec.ts:63:3 › home sharing demo stays static for save-data (1.1s)
+  ok 201 tests\playwright\home-share-video-journeys.spec.ts:86:1 › home sharing demo falls back to the poster when media cannot load (1.2s)
+  ok 202 tests\playwright\home-share-video-journeys.spec.ts:97:1 › home sharing demo plays the H.264 fallback if the AV1 source fails (1.2s)
+  ok 203 tests\playwright\journeys.spec.ts:21:1 › selected Get paid to test navigation returns to the home page (1.3s)
+  ok 204 tests\playwright\journeys.spec.ts:39:1 › home starts a named submission without losing the draft (1.2s)
+  ok 205 tests\playwright\journeys.spec.ts:54:3 › home free-feedback methods stay visible and reflow at 1440px (1.2s)
+  ok 206 tests\playwright\journeys.spec.ts:54:3 › home free-feedback methods stay visible and reflow at 390px (1.3s)
+  ok 207 tests\playwright\journeys.spec.ts:104:1 › home managed recruitment follows the free-feedback showcase and uses animated media (1.2s)
+  ok 208 tests\playwright\journeys.spec.ts:137:1 › home managed recruitment uses static posters for reduced motion (1.1s)
+  ok 209 tests\playwright\journeys.spec.ts:148:1 › home Trusted by section shows six Earn cards in an accessible horizontal loop (1.7s)
+  ok 210 tests\playwright\journeys.spec.ts:255:3 › home Trusted by fills the viewport throughout its loop at 390px (1.4s)
+  ok 211 tests\playwright\journeys.spec.ts:255:3 › home Trusted by fills the viewport throughout its loop at 1440px (1.5s)
+  ok 212 tests\playwright\journeys.spec.ts:255:3 › home Trusted by fills the viewport throughout its loop at 2560px (1.4s)
+  ok 213 tests\playwright\journeys.spec.ts:339:5 › home Trusted by primary cards open a new tab from their body and padding at 390px (2.5s)
+  ok 214 tests\playwright\journeys.spec.ts:339:5 › home Trusted by duplicate cards open a new tab from their body and padding at 390px (2.5s)
+  ok 215 tests\playwright\journeys.spec.ts:339:5 › home Trusted by primary cards open a new tab from their body and padding at 1440px (2.5s)
+  ok 216 tests\playwright\journeys.spec.ts:339:5 › home Trusted by duplicate cards open a new tab from their body and padding at 1440px (2.4s)
+  ok 217 tests\playwright\journeys.spec.ts:391:1 › home Trusted by cards open a new tab from the keyboard with a full-card focus ring (1.1s)
+  ok 218 tests\playwright\journeys.spec.ts:414:1 › home Trusted by section becomes a static scroller for reduced motion (1.0s)
+  ok 219 tests\playwright\journeys.spec.ts:434:1 › home Trusted by logos fall back to initials without changing card geometry or links (2.0s)
+  ok 220 tests\playwright\journeys.spec.ts:457:1 › home Trusted by long titles fit beside logos and keep equal card heights (1.2s)
+  ok 221 tests\playwright\journeys.spec.ts:485:1 › home hover feedback pauses before continuing without repeating while hovered (4.2s)
+  ok 222 tests\playwright\journeys.spec.ts:731:1 › home hover feedback stays outside the centered hero content (2.4s)
+  ok 223 tests\playwright\journeys.spec.ts:770:1 › home hover feedback stays inactive while the page is scrolled (2.5s)
+  ok 224 tests\playwright\journeys.spec.ts:798:1 › home hover feedback ignores touch-like and pen pointer entry (1.5s)
+  ok 225 tests\playwright\journeys.spec.ts:829:1 › home hover feedback is suppressed for reduced motion (1.6s)
+  ok 226 tests\playwright\journeys.spec.ts:847:1 › public audience selection reaches the tester landing route (1.4s)
+  ok 227 tests\playwright\journeys.spec.ts:859:1 › test-account sign-in exposes the passcode state and recovery path (1.5s)
+  ok 228 tests\playwright\journeys.spec.ts:893:1 › submission wizard uses three input steps and an unnumbered review (5.5s)
+  ok 229 tests\playwright\journeys.spec.ts:1045:1 › legacy submission drafts migrate to the first missing three-step stage (1.2s)
+  ok 230 tests\playwright\journeys.spec.ts:1099:1 › Earn edit deep links open owned paused apps and clean the URL after close or save (2.3s)
+  ok 231 tests\playwright\journeys.spec.ts:1121:1 › Earn edit switches among owned tests and protects unsaved changes (2.3s)
+  ok 232 tests\playwright\journeys.spec.ts:1198:1 › Earn edit deep links reject missing or unauthorized apps and require sign in (3.0s)
+  ok 233 tests\playwright\journeys.spec.ts:1216:1 › Share page saves, resets, copies, and previews the current live test (2.1s)
+  ok 234 tests\playwright\journeys.spec.ts:1279:1 › Share page explains clipboard failure without hiding the manual link (1.2s)
+  ok 235 tests\playwright\journeys.spec.ts:1301:1 › Share page redirects guests and guides members without a live test (3.5s)
+  x  236 tests\playwright\journeys.spec.ts:1319:3 › Analytics opens selected recordings and exposes reports at 390px (8.4s)
+(node:32084) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  237 tests\playwright\journeys.spec.ts:1319:3 › Analytics opens selected recordings and exposes reports at 1440px (6.7s)
+(node:28308) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 238 tests\playwright\journeys.spec.ts:1391:3 › Analytics hides the report without recordings at 390px (3.7s)
+  ok 239 tests\playwright\journeys.spec.ts:1391:3 › Analytics hides the report without recordings at 1440px (3.3s)
+  ok 240 tests\playwright\journeys.spec.ts:1429:1 › Recording view opens the latest video and browses available recordings (1.9s)
+  ok 241 tests\playwright\journeys.spec.ts:1464:1 › Recording view preserves invalid selections and exposes empty and error states (3.6s)
+  ok 242 tests\playwright\journeys.spec.ts:1486:1 › Recording view redirects guests with the complete return URL (632ms)
+  ok 243 tests\playwright\journeys.spec.ts:1493:1 › Analytics redirects guests to sign in and stays out of guest navigation (827ms)
+  ok 244 tests\playwright\journeys.spec.ts:1512:3 › Earn saves platform preferences and applies desktop visit defaults at 1440px (3.8s)
+  ok 245 tests\playwright\journeys.spec.ts:1512:3 › Earn saves platform preferences and applies desktop visit defaults at 390px (3.6s)
+  ok 246 tests\playwright\journeys.spec.ts:1567:1 › legacy My Feedback URLs redirect to supported destinations and preserve queries (791ms)
+  ok 247 tests\playwright\journeys.spec.ts:1589:1 › recording permission denial provides recovery guidance and keeps start disabled (1.2s)
+  ok 248 tests\playwright\journeys.spec.ts:1622:1 › test report dialog is keyboard-dismissible and restores focus (1.1s)
+  ok 249 tests\playwright\journeys.spec.ts:1634:1 › admin decisions require an explicit confirmation and support cancel (1.1s)
+  ok 250 tests\playwright\journeys.spec.ts:1644:1 › email previews expose every required transactional state (1.1s)
+  x  251 tests\playwright\journeys.spec.ts:1654:1 › tester signup validates each step and exposes technology help to keyboard users (30.0s)
+(node:32556) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 252 tests\playwright\journeys.spec.ts:1708:1 › tester role routing exposes only Earn, Profile, and test routes (2.4s)
+  ok 253 tests\playwright\journeys.spec.ts:1727:1 › tester Earn separates locked progress from unlocked paid availability (3.1s)
+  ok 254 tests\playwright\microphone-journeys.spec.ts:243:3 › upload confirmation and saved-recording dropdown at 390 (2.0s)
+  ok 255 tests\playwright\microphone-journeys.spec.ts:299:5 › recording-only legacy test unlocks submit without answers at 390 (2.3s)
+  ok 256 tests\playwright\microphone-journeys.spec.ts:299:5 › recording-only revision unlocks submit without answers at 390 (2.3s)
+  ok 257 tests\playwright\microphone-journeys.spec.ts:243:3 › upload confirmation and saved-recording dropdown at 1440 (1.9s)
+  ok 258 tests\playwright\microphone-journeys.spec.ts:299:5 › recording-only legacy test unlocks submit without answers at 1440 (2.4s)
+  ok 259 tests\playwright\microphone-journeys.spec.ts:299:5 › recording-only revision unlocks submit without answers at 1440 (2.3s)
+  ok 260 tests\playwright\microphone-journeys.spec.ts:337:1 › floating recorder starts, pauses, resumes, and finalizes capture (7.6s)
+  ok 261 tests\playwright\microphone-journeys.spec.ts:597:1 › upload recovery disclosure preserves focus and downloads a backup without stopping upload (2.0s)
+  ok 262 tests\playwright\microphone-journeys.spec.ts:759:1 › failed automatic upload exposes manual backup upload on the test page (1.5s)
+  ok 263 tests\playwright\microphone-journeys.spec.ts:795:3 › tester tasks advance in sync with a ready state before each recording segment at mobile (2.9s)
+  ok 264 tests\playwright\microphone-journeys.spec.ts:795:3 › tester tasks advance in sync with a ready state before each recording segment at desktop (2.9s)
+  ok 265 tests\playwright\microphone-journeys.spec.ts:1050:3 › microphone check unlocks screen sharing at mobile (1.4s)
+  ok 266 tests\playwright\microphone-journeys.spec.ts:1050:3 › microphone check unlocks screen sharing at desktop (1.6s)
+  ok 267 tests\playwright\mobile-navigation.journeys.spec.ts:13:1 › visitor menu is compact, accessible, and keeps both auth actions on one row (1.8s)
+  ok 268 tests\playwright\mobile-navigation.journeys.spec.ts:41:1 › founder menu groups current navigation and all existing account destinations (6.6s)
+  ok 269 tests\playwright\mobile-navigation.journeys.spec.ts:81:1 › tester menu preserves account restrictions (1.1s)
+  ok 270 tests\playwright\mobile-navigation.journeys.spec.ts:91:1 › disclosure supports keyboard entry, Escape, Tab exit, toggle, and outside dismissal (1.3s)
+  ok 271 tests\playwright\mobile-navigation.journeys.spec.ts:118:1 › short screens scroll within the panel and resizing restores desktop navigation (1.2s)
+  ok 272 tests\playwright\polish.journeys.spec.ts:17:5 › 390px interface polish › new pages start at the top and Back restores the previous position (1.5s)
+  ok 273 tests\playwright\polish.journeys.spec.ts:40:5 › 390px interface polish › missing pages have a short 404 and a working home link (1.6s)
+  ok 274 tests\playwright\polish.journeys.spec.ts:61:5 › 390px interface polish › sign in validates email and Enter advances to the focused code field (1.3s)
+  ok 275 tests\playwright\polish.journeys.spec.ts:84:5 › 390px interface polish › Enter submits email verification and preserves the entered code on failure (1.2s)
+  ok 276 tests\playwright\polish.journeys.spec.ts:98:7 › 390px interface polish › Escape protects unsaved test edits (1.4s)
+  ok 277 tests\playwright\polish.journeys.spec.ts:98:7 › 390px interface polish › Close protects unsaved test edits (1.4s)
+  ok 278 tests\playwright\polish.journeys.spec.ts:98:7 › 390px interface polish › Cancel protects unsaved test edits (1.3s)
+  ok 279 tests\playwright\polish.journeys.spec.ts:17:5 › 1440px interface polish › new pages start at the top and Back restores the previous position (1.5s)
+  ok 280 tests\playwright\polish.journeys.spec.ts:40:5 › 1440px interface polish › missing pages have a short 404 and a working home link (1.7s)
+  ok 281 tests\playwright\polish.journeys.spec.ts:61:5 › 1440px interface polish › sign in validates email and Enter advances to the focused code field (1.3s)
+  ok 282 tests\playwright\polish.journeys.spec.ts:84:5 › 1440px interface polish › Enter submits email verification and preserves the entered code on failure (1.2s)
+  ok 283 tests\playwright\polish.journeys.spec.ts:98:7 › 1440px interface polish › Escape protects unsaved test edits (1.3s)
+  ok 284 tests\playwright\polish.journeys.spec.ts:98:7 › 1440px interface polish › Close protects unsaved test edits (1.3s)
+  ok 285 tests\playwright\polish.journeys.spec.ts:98:7 › 1440px interface polish › Cancel protects unsaved test edits (1.3s)
+  ok 286 tests\playwright\profile-menu.journeys.spec.ts:12:3 › desktop profile dropdown › groups destinations and navigates, including the current route (6.6s)
+  ok 287 tests\playwright\profile-menu.journeys.spec.ts:67:3 › desktop profile dropdown › supports keyboard movement and dismissal (1.2s)
+  ok 288 tests\playwright\profile-menu.journeys.spec.ts:91:3 › desktop profile dropdown › preserves tester restrictions and guest navigation (2.0s)
+  ok 289 tests\playwright\profile-menu.journeys.spec.ts:108:3 › desktop profile dropdown › only highlights hovered items after opening with the mouse (1.3s)
+  ok 290 tests\playwright\recording-clips.journeys.spec.ts:8:3 › create and share a clip at 1440px (5.7s)
+  ok 291 tests\playwright\recording-clips.journeys.spec.ts:8:3 › create and share a clip at 390px (5.4s)
+  ok 292 tests\playwright\recording-feedback.journeys.spec.ts:8:3 › recording feedback actions at 1440px (4.1s)
+  ok 293 tests\playwright\recording-feedback.journeys.spec.ts:8:3 › recording feedback actions at 390px (3.9s)
+  ok 294 tests\playwright\recording-transcript.journeys.spec.ts:62:3 › transcript follows the real media clock in four-line blocks at 390 (2.9s)
+  ok 295 tests\playwright\recording-transcript.journeys.spec.ts:62:3 › transcript follows the real media clock in four-line blocks at 1440 (3.2s)
+  ok 296 tests\playwright\recording-transcript.journeys.spec.ts:121:1 › reflow, enlarged text, and reduced motion preserve the selected passage (1.4s)
+  ok 297 tests\playwright\recording-transcript.journeys.spec.ts:151:3 › transcript processing state keeps the recording available (1.6s)
+  ok 298 tests\playwright\recording-transcript.journeys.spec.ts:151:3 › transcript failed state keeps the recording available (1.9s)
+  ok 299 tests\playwright\recording-transcript.journeys.spec.ts:151:3 › transcript error state keeps the recording available (1.6s)
+  ok 300 tests\playwright\recording-transcript.journeys.spec.ts:151:3 › transcript empty state keeps the recording available (1.5s)
+  ok 301 tests\playwright\recording-transcript.journeys.spec.ts:151:3 › transcript untimed state keeps the recording available (1.5s)
+  ok 302 tests\playwright\recording-versions.journeys.spec.ts:5:3 › mobile saved-file upload requires no answers (anonymous=false) (2.0s)
+  ok 303 tests\playwright\recording-versions.journeys.spec.ts:5:3 › mobile saved-file upload requires no answers (anonymous=true) (2.0s)
+  ok 304 tests\playwright\recording-versions.journeys.spec.ts:33:3 › recording history selects and restores each version at 390 (2.5s)
+  ok 305 tests\playwright\recording-versions.journeys.spec.ts:33:3 › recording history selects and restores each version at 1440 (2.7s)
+  ok 306 tests\playwright\recording-versions.journeys.spec.ts:55:1 › an unavailable recording version stops loading and cannot play another version (1.1s)
+  ok 307 tests\playwright\recording-versions.journeys.spec.ts:64:1 › helpful feedback cannot open the recording revision flow (1.1s)
+  ok 308 tests\playwright\star-ratings.journeys.spec.ts:8:3 › submitted ratings preserve stars beside every status at 1440px (3.1s)
+  ok 309 tests\playwright\star-ratings.journeys.spec.ts:8:3 › submitted ratings preserve stars beside every status at 390px (3.5s)
+  ok 310 tests\playwright\style-drift.spec.ts:3:1 › application fields retain canonical resting and focus borders (1.3s)
+  ok 311 tests\playwright\style-drift.spec.ts:11:1 › profile actions retain destructive emphasis and dialog focus behavior (1.2s)
+  ok 312 tests\playwright\style-drift.spec.ts:28:1 › shared recordings use the same labeled player controls as clips (327ms)
+  ok 313 tests\playwright\style-drift.spec.ts:36:1 › admin error content stays inside the page at the minimum viewport (1.1s)
+  ok 314 tests\playwright\transcript-reports.journeys.spec.ts:7:1 › Transcript report exports every revision and retries versions independently (1.2s)
+  ok 315 tests\playwright\transcript-reports.journeys.spec.ts:43:1 › Transcript report preview, clipboard, and UTF-8 download contain identical text (4.4s)
+  ok 316 tests\playwright\transcript-reports.journeys.spec.ts:69:1 › Transcript report permits partial exports and retries only failed transcripts (1.1s)
+  ok 317 tests\playwright\transcript-reports.journeys.spec.ts:86:1 › Transcript report waits for preparation but exports completed silent recordings (2.1s)
+  ok 318 tests\playwright\transcript-reports.journeys.spec.ts:100:1 › Transcript report offers a focused manual-copy fallback (1.1s)
+  ok 319 tests\playwright\transcript-reports.journeys.spec.ts:125:1 › Transcript report switches app scope and clears previous preview state (1.2s)
+  ok 320 tests\playwright\transcript-reports.journeys.spec.ts:145:3 › Transcript report reflows and is accessible at mobile (1.6s)
+  ok 321 tests\playwright\transcript-reports.journeys.spec.ts:145:3 › Transcript report reflows and is accessible at desktop (1.8s)
+
+
+  1) tests\playwright\journeys.spec.ts:1319:3 › Analytics opens selected recordings and exposes reports at 390px 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('img', { name: /recording preview$/ })
+    Expected: 2
+    Received: 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" with timeout 5000ms
+      - waiting for getByRole('img', { name: /recording preview$/ })
+        13 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      1347 |     await expect(page.getByText(/^Recording [12]$/)).toHaveCount(0);
+      1348 |     await expect(page.getByText(/^Preview from /)).toHaveCount(0);
+    > 1349 |     await expect(page.getByRole("img", { name: /recording preview$/ })).toHaveCount(2);
+           |                                                                         ^
+      1350 |     await expect(page.getByRole("button", { name: /^Play Recording/ })).toHaveCount(2);
+      1351 |     await expect(page.locator("video")).toHaveCount(0);
+      1352 |     await page.screenshot({
+        at C:\Projects\Test4Test-Redesign\tests\playwright\journeys.spec.ts:1349:73
+
+    Error Context: artifacts\style-fix-2026-10-27\test-results\journeys-Analytics-opens-s-626ec-nd-exposes-reports-at-390px\error-context.md
+
+  2) tests\playwright\journeys.spec.ts:1319:3 › Analytics opens selected recordings and exposes reports at 1440px 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('img', { name: /recording preview$/ })
+    Expected: 2
+    Received: 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" with timeout 5000ms
+      - waiting for getByRole('img', { name: /recording preview$/ })
+        13 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      1347 |     await expect(page.getByText(/^Recording [12]$/)).toHaveCount(0);
+      1348 |     await expect(page.getByText(/^Preview from /)).toHaveCount(0);
+    > 1349 |     await expect(page.getByRole("img", { name: /recording preview$/ })).toHaveCount(2);
+           |                                                                         ^
+      1350 |     await expect(page.getByRole("button", { name: /^Play Recording/ })).toHaveCount(2);
+      1351 |     await expect(page.locator("video")).toHaveCount(0);
+      1352 |     await page.screenshot({
+        at C:\Projects\Test4Test-Redesign\tests\playwright\journeys.spec.ts:1349:73
+
+    Error Context: artifacts\style-fix-2026-10-27\test-results\journeys-Analytics-opens-s-afcaf-d-exposes-reports-at-1440px\error-context.md
+
+  3) tests\playwright\journeys.spec.ts:1654:1 › tester signup validates each step and exposes technology help to keyboard users 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.focus: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: 'About technology proficiency' })
+
+
+      1672 |     name: "About technology proficiency",
+      1673 |   });
+    > 1674 |   await technologyHelp.focus();
+           |                        ^
+      1675 |   await expect(page.getByRole("tooltip")).toContainText(
+      1676 |     "Founders need feedback from both technical and non-technical people",
+      1677 |   );
+        at C:\Projects\Test4Test-Redesign\tests\playwright\journeys.spec.ts:1674:24
+
+    Error Context: artifacts\style-fix-2026-10-27\test-results\journeys-tester-signup-val-dc9ea-logy-help-to-keyboard-users\error-context.md
+
+  3 failed
+    tests\playwright\journeys.spec.ts:1319:3 › Analytics opens selected recordings and exposes reports at 390px 
+    tests\playwright\journeys.spec.ts:1319:3 › Analytics opens selected recordings and exposes reports at 1440px 
+    tests\playwright\journeys.spec.ts:1654:1 › tester signup validates each step and exposes technology help to keyboard users 
+  318 passed (8.4m)

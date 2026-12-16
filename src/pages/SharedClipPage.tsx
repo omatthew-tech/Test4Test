@@ -1,6 +1,14 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { Alert, Button, Link, Stack, Surface, VideoPlayer } from "@test4test/design-system";
+import {
+  Alert,
+  Button,
+  Link,
+  LoadingIndicator,
+  Stack,
+  Surface,
+  VideoPlayer,
+} from "@test4test/design-system";
 import { AppShell } from "../components/Layout";
 import { loadPublicClip, type PublicClip } from "../lib/recordingClips";
 import styles from "./RecordingViewPage.module.css";
@@ -70,10 +78,12 @@ export function SharedClipPage() {
               </Link>
             )}
           </>
-        ) : (
+        ) : clip ? (
           <p role="status" aria-live="polite">
-            {clip ? "Your clip is being created. It will appear here when ready." : "Loading clip…"}
+            Your clip is being created. It will appear here when ready.
           </p>
+        ) : (
+          <LoadingIndicator label="Loading clip…" />
         )}
       </Stack>
     </AppShell>

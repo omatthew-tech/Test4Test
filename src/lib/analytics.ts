@@ -134,21 +134,15 @@ export function trackEvent(eventName: AnalyticsEventName, metadata?: AnalyticsMe
         headers.Authorization = `Bearer ${data.session.access_token}`;
       }
 
-      if (
-        typeof navigator !== "undefined" &&
-        typeof navigator.sendBeacon === "function" &&
-        !headers.Authorization
-      ) {
-        const blob = new Blob([payload], { type: "application/json" });
-        navigator.sendBeacon(url, blob);
-        return;
-      }
-
+      // JSON beacons use credentialed CORS and cannot carry the API key.
+      // The public endpoint allows "*", so guests need a credentialless fetch.
+      // keepalive still lets the request finish when signup changes the page.
       void fetch(url, {
         method: "POST",
         headers,
         body: payload,
         keepalive: true,
+        credentials: "omit",
       }).catch(() => undefined);
     })
     .catch(() => undefined);

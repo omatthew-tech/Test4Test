@@ -1,0 +1,5 @@
+
+> test4test@0.1.0 typecheck
+> tsc
+
+tests/unit/loading-indicator.test.tsx(41,9): error TS2348: Value of type 'Mock<Procedure | Constructable>' is not callable. Did you mean to include 'new'?

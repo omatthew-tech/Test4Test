@@ -92,6 +92,37 @@ The exact deployed function list is release-specific. Determine it from the appl
 
 Functions configured with `--no-verify-jwt` require their own documented authentication and abuse controls. Public reachability is not authorization.
 
+## Unread feedback follow-ups
+
+Migration `20261031234944_unread_feedback_followups.sql` queues two follow-ups when a
+new `new_feedback` delivery is recorded as sent. They are due 24 and 72 hours after
+that delivery. The existing `send-test-back-reminders` worker processes them on its
+normal schedule. If the first follow-up is delayed, the second waits at least 48
+hours after its confirmed send. Historical notifications are not backfilled because
+views before this migration were not tracked.
+
+The public `open_received_feedback` operation records a successful owner view and
+cancels remaining follow-ups. Email links, Analytics, direct recording URLs, and
+recording navigation use this same operation. Sign-in, email opens, previews, and
+failed or credit-blocked opens do not count. The queue rechecks views, ownership,
+moderation, recording availability, and the recipient immediately before sending.
+
+Both subjects and bodies use the submission's current product name. Each follow-up
+gets a fresh link to the exact response. Templates retain the existing feedback
+notification presentation, with wrapping for long names and links. Preview the
+actual migration templates at both supported sizes with
+`node scripts/preview-unread-feedback-emails.mjs`.
+
+Apply the migration before deploying the updated `send-test-back-reminders` worker;
+include its new `_shared/unread-feedback-followups.ts` dependency. No additional
+secret or schedule is needed. An authenticated `{ "dryRun": true }` request checks
+templates and reports `unreadFeedback.due`, `review`, and `failed` without sending.
+Private queue/view tables are inaccessible to browser roles. Worker RPCs are
+service-only. Known pre-send failures and explicit provider rejections retry with
+backoff (up to five attempts); ambiguous provider outcomes enter `review` and must
+be reconciled with the provider before any manual retry. An email already handed
+to the provider cannot be recalled by a later view.
+
 ## Release boundary
 
 Apply changes to a preview Supabase project first. Production migrations, secrets, schedules, function deploys, data backfills, and storage cleanup require separate approval and must be coordinated with the branch-promotion and Test4Test.io cutover gates in [`../cloudflare-pages-setup.txt`](../cloudflare-pages-setup.txt).

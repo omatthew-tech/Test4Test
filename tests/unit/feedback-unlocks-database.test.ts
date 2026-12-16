@@ -24,13 +24,13 @@ beforeAll(async () => {
     create function auth.uid() returns uuid language sql stable as $$
       select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
     grant usage on schema auth to authenticated, service_role;
-    create table profiles(id uuid primary key, ban_status text default 'clear');
+    create table profiles(id uuid primary key, ban_status text default 'clear', email text default 'owner@example.test');
     create function public.current_user_has_app_access() returns boolean language sql stable as $$ select auth.uid() is not null $$;
-    create table submissions(id uuid primary key, user_id uuid references profiles(id), status text default 'live',
+    create table submissions(id uuid primary key, user_id uuid references profiles(id), status text default 'live', product_name text default 'Sprout Habit',
       is_open_for_more_tests boolean default true, needs_google_play_closed_testers boolean default false,
       promoted boolean default false, response_count integer default 0, created_at timestamptz default now());
     create table test_responses(id uuid primary key default gen_random_uuid(), submission_id uuid references submissions(id),
-      submission_version_id uuid, question_set_version_id uuid, tester_user_id uuid,
+      submission_version_id uuid, question_set_version_id uuid, tester_user_id uuid, public_tester_key text,
       anonymous_label text default 'Tester', status text default 'approved', quality_score integer default 90,
       credit_awarded boolean default true, submitted_at timestamptz default now(), duration_seconds integer default 60,
       answers jsonb default '[{"textAnswer":"private answer"}]', internal_flags text[] default '{}',
@@ -64,6 +64,10 @@ beforeAll(async () => {
     insert into profiles(id) values('${owner}'),('${tester}'),('${stranger}');
     insert into submissions(id,user_id) values('${app}','${owner}'),('${target}','${tester}');
     insert into test_responses(id,submission_id,tester_user_id) values('${legacy}','${app}','${tester}');
+    create table email_templates(key text primary key, description text, subject_template text,
+      text_template text, html_template text, updated_at timestamptz default now());
+    create table email_delivery_logs(template_key text, status text, related_response_id uuid,
+      recipient_user_id uuid, created_at timestamptz default now());
   `);
   await db.exec(
     await readFile(
@@ -74,12 +78,21 @@ beforeAll(async () => {
       "utf8",
     ),
   );
+  for (const migration of [
+    "20260422_recreate_new_feedback_email.sql",
+    "20261031234944_unread_feedback_followups.sql",
+  ]) {
+    await db.exec(
+      await readFile(new URL(`../../supabase/migrations/${migration}`, import.meta.url), "utf8"),
+    );
+  }
 }, 30000);
 afterAll(async () => {
   await db?.close();
 });
 beforeEach(async () => {
   await db.exec(`reset role; delete from recording_transcripts; delete from test_response_versions;
+    truncate private.received_feedback_views, private.unread_feedback_followups, email_delivery_logs;
     delete from credit_transactions; delete from test_responses where id <> '${legacy}';
     update submissions set is_open_for_more_tests=true;
     select set_config('test4test.feedback_source','earn',false);
@@ -109,6 +122,232 @@ async function debitCount() {
     )
   ).rows[0].count;
 }
+
+type FollowupJob = { id: string; lease_id: string; stage: number };
+async function followupAction(action: string, job?: FollowupJob, outcome?: string) {
+  return (
+    await db.query<{ result: any }>(
+      "select public.unread_feedback_followup_worker($1,$2,$3,$4) as result",
+      [action, job?.id ?? null, job?.lease_id ?? null, outcome ?? null],
+    )
+  ).rows[0].result;
+}
+async function notifyFeedback(
+  response = shared,
+  hoursAgo = 25,
+  status = "sent",
+  key = "new_feedback",
+) {
+  await db.query(
+    `insert into email_delivery_logs(template_key,status,related_response_id,recipient_user_id,created_at)
+     values($1,$2,$3,$4,now()-make_interval(hours => $5))`,
+    [key, status, response, owner, hoursAgo],
+  );
+}
+async function followupRows() {
+  return (
+    await db.query<Record<string, any>>(
+      "select * from private.unread_feedback_followups order by stage",
+    )
+  ).rows;
+}
+
+describe("unread feedback follow-ups", () => {
+  it("queues exactly two follow-ups from a confirmed initial email at 24 and 72 hours", async () => {
+    await notifyFeedback(shared, 0, "failed");
+    await notifyFeedback(shared, 0, "sent", "test_back_reminder_stage_1");
+    expect(await followupRows()).toHaveLength(0);
+    await notifyFeedback(shared, 0);
+    await notifyFeedback(shared, 0);
+    const offsets = (
+      await db.query<{ hours: number }>(
+        "select extract(epoch from due_at-initial_sent_at)::integer/3600 as hours from private.unread_feedback_followups order by stage",
+      )
+    ).rows;
+    expect(offsets).toEqual([{ hours: 24 }, { hours: 72 }]);
+    expect(await followupAction("claim")).toEqual([]);
+  });
+
+  it("uses the exact approved copy, dynamic app names and the existing button styling", async () => {
+    const templates = (
+      await db.query<Record<string, string>>(
+        "select * from email_templates where key like 'unread_feedback_followup_%' order by key",
+      )
+    ).rows;
+    expect(templates[0].subject_template).toBe("Your feedback for {{ownerProductName}}");
+    expect(templates[0].text_template.split("\n\n")[0]).toBe(
+      "Someone tried {{ownerProductName}}. See what they had to say.",
+    );
+    expect(templates[1].text_template.split("\n\n")[0]).toBe(
+      "Someone tested {{ownerProductName}} and left you feedback. See what they had to say.",
+    );
+    for (const template of templates) {
+      expect(template.html_template).toContain("<strong>{{ownerProductName}}</strong>");
+      expect(template.html_template).toContain("View Feedback");
+      expect(template.html_template).not.toContain("Someone just tested");
+      const original = (
+        await db.query<{ html_template: string }>(
+          "select html_template from email_templates where key='new_feedback'",
+        )
+      ).rows[0].html_template;
+      expect(template.html_template.match(/<a href=.*?style="[^"]+"/s)?.[0]).toBe(
+        original.match(/<a href=.*?style="[^"]+"/s)?.[0],
+      );
+    }
+  });
+
+  it("does not count sign-in or listing Analytics as viewing a test", async () => {
+    await notifyFeedback();
+    await db.query("select public.list_received_feedback()");
+    expect(await followupAction("claim")).toHaveLength(1);
+    expect((await db.query("select * from private.received_feedback_views")).rows).toEqual([]);
+  });
+
+  it("records successful free and paid opens and only cancels that test's reminders", async () => {
+    await notifyFeedback(shared);
+    await notifyFeedback(earned);
+    await open(shared);
+    expect(await followupAction("claim")).toEqual([expect.objectContaining({ stage: 1 })]);
+    await balance(1);
+    await open(earned);
+    expect((await followupRows()).every((q) => q.status === "cancelled")).toBe(true);
+    expect((await db.query("select * from private.received_feedback_views")).rows).toHaveLength(2);
+    expect(await debitCount()).toBe(1);
+  });
+
+  it("suppresses reminders when a view precedes the initial email and preserves the first view time", async () => {
+    await open(shared);
+    const first = (await db.query("select * from private.received_feedback_views")).rows;
+    await notifyFeedback();
+    await open(shared);
+    expect(await followupRows()).toHaveLength(0);
+    expect((await db.query("select * from private.received_feedback_views")).rows).toEqual(first);
+  });
+
+  it("does not count locked, missing, foreign or unavailable feedback as viewed", async () => {
+    await notifyFeedback(earned);
+    expect(await open()).toMatchObject({ status: "insufficient_credits" });
+    await open(id(99));
+    await db.exec(`select set_config('request.jwt.claim.sub','${stranger}',false)`);
+    await expect(open(shared)).rejects.toThrow("permission");
+    expect((await db.query("select * from private.received_feedback_views")).rows).toHaveLength(0);
+    expect(await followupAction("claim")).toHaveLength(1);
+  });
+
+  it("deduplicates overlapping workers and rechecks a view after preparation", async () => {
+    await notifyFeedback();
+    const claims = await Promise.all([followupAction("claim"), followupAction("claim")]);
+    expect(claims.flat()).toHaveLength(1);
+    const job = claims.flat()[0];
+    expect(await followupAction("prepare", job)).toMatchObject({
+      productName: "Sprout Habit",
+      responseId: shared,
+    });
+    await open(shared);
+    expect(await followupAction("begin", job)).toBeNull();
+    expect((await followupRows()).every((q) => q.status === "cancelled")).toBe(true);
+  });
+
+  it("sends two stages only, keeping at least 48 hours between them after delays", async () => {
+    await notifyFeedback(shared, 100);
+    const [first] = await followupAction("claim");
+    expect(first.stage).toBe(1);
+    expect(await followupAction("begin", first)).toMatchObject({ responseId: shared });
+    expect(await followupAction("finish", first, "sent")).toBe(true);
+    expect(await followupAction("claim")).toEqual([]);
+    expect((await followupRows())[1].due_at > (await followupRows())[0].sent_at).toBe(true);
+    await db.exec(`update private.unread_feedback_followups set sent_at=now()-interval '49 hours' where stage=1;
+      update private.unread_feedback_followups set due_at=now()-interval '1 hour',next_attempt_at=now()-interval '1 hour' where stage=2`);
+    const [second] = await followupAction("claim");
+    expect(second.stage).toBe(2);
+    await followupAction("begin", second);
+    await followupAction("finish", second, "sent");
+    expect(await followupAction("claim")).toEqual([]);
+    await notifyFeedback();
+    expect(await followupRows()).toHaveLength(2);
+  });
+
+  it("cancels the second follow-up when the owner opens feedback after the first", async () => {
+    await notifyFeedback();
+    const [first] = await followupAction("claim");
+    await followupAction("begin", first);
+    await followupAction("finish", first, "sent");
+    await open(shared);
+    expect((await followupRows()).map((q) => q.status)).toEqual(["sent", "cancelled"]);
+  });
+
+  it.each(["rejected", "unknown"])(
+    "handles %s sends without sending the second stage early",
+    async (outcome) => {
+      await notifyFeedback(shared, 100);
+      const [job] = await followupAction("claim");
+      await followupAction("begin", job);
+      await followupAction("finish", job, outcome);
+      expect((await followupRows())[0].status).toBe(outcome === "unknown" ? "review" : "pending");
+      expect(await followupAction("claim")).toEqual([]);
+    },
+  );
+
+  it("recovers abandoned preparation, but quarantines an uncertain send", async () => {
+    await notifyFeedback();
+    const [old] = await followupAction("claim");
+    await db.exec(
+      "update private.unread_feedback_followups set lease_until=now()-interval '1 minute' where status='claimed'",
+    );
+    const [fresh] = await followupAction("claim");
+    expect(fresh.lease_id).not.toBe(old.lease_id);
+    expect(await followupAction("begin", old)).toBeNull();
+    await followupAction("begin", fresh);
+    expect(await followupAction("finish", fresh, "deferred")).toBeNull();
+    await db.exec(
+      "update private.unread_feedback_followups set lease_until=now()-interval '1 minute' where status='sending'",
+    );
+    expect(await followupAction("claim")).toEqual([]);
+    expect((await followupRows())[0].status).toBe("review");
+  });
+
+  it.each(["deleted", "moderated", "banned", "transferred"])(
+    "skips %s feedback/accounts at the final send check",
+    async (change) => {
+      await notifyFeedback();
+      const [job] = await followupAction("claim");
+      if (change === "deleted")
+        await db.query("update test_responses set recording_deleted_at=now() where id=$1", [
+          shared,
+        ]);
+      if (change === "moderated")
+        await db.query("update test_responses set status='rejected' where id=$1", [shared]);
+      if (change === "banned")
+        await db.query("update profiles set ban_status='banned' where id=$1", [owner]);
+      if (change === "transferred")
+        await db.query("update submissions set user_id=$1 where id=$2", [stranger, app]);
+      try {
+        expect(await followupAction("begin", job)).toBeNull();
+      } finally {
+        await db.query("update profiles set ban_status='clear' where id=$1", [owner]);
+        await db.query("update submissions set user_id=$1 where id=$2", [owner, app]);
+      }
+    },
+  );
+
+  it("keeps queue operations service-only and inspect read-only", async () => {
+    await notifyFeedback();
+    const before = await followupRows();
+    expect(await followupAction("inspect")).toMatchObject({ due: 1 });
+    expect(await followupRows()).toEqual(before);
+    for (const role of ["anon", "authenticated"]) {
+      await db.exec(`set role ${role}`);
+      await expect(followupAction("claim")).rejects.toThrow(/permission denied/);
+      await expect(db.query("select * from private.received_feedback_views")).rejects.toThrow(
+        /permission denied/,
+      );
+      await db.exec("reset role");
+    }
+    await db.exec("set role service_role");
+    expect(await followupAction("claim")).toHaveLength(1);
+    await db.exec("reset role");
+  });
+});
 
 describe("one-time feedback credit unlocks", () => {
   it.each([0, -1])(

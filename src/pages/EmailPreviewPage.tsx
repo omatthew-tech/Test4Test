@@ -1,3 +1,4 @@
+import { Button } from "@test4test/design-system";
 import { AppShell, Surface } from "../components/Layout";
 import { useAppState } from "../context/AppStateContext";
 
@@ -34,9 +35,9 @@ export function EmailPreviewPage() {
             Someone just tested <strong>{ownerProductName}</strong>.
           </p>
           <p>Your latest activity is ready in Analytics.</p>
-          <button type="button" className="button button--primary">
+          <Button type="button" variant="primary">
             Open Analytics
-          </button>
+          </Button>
           <p>Or open this link directly: https://test4test.io/analytics</p>
         </Surface>
 
@@ -51,12 +52,12 @@ export function EmailPreviewPage() {
             a friendly nudge right away while the exchange is still fresh.
           </p>
           <div className="button-row">
-            <button type="button" className="button button--primary">
+            <Button type="button" variant="primary">
               Test back now
-            </button>
-            <button type="button" className="button button--secondary">
+            </Button>
+            <Button type="button" variant="secondary">
               Open Analytics
-            </button>
+            </Button>
           </div>
         </Surface>
 
@@ -69,12 +70,12 @@ export function EmailPreviewPage() {
             same direct link into the test flow.
           </p>
           <div className="button-row">
-            <button type="button" className="button button--primary">
+            <Button type="button" variant="primary">
               Test back now
-            </button>
-            <button type="button" className="button button--secondary">
+            </Button>
+            <Button type="button" variant="secondary">
               Open Analytics
-            </button>
+            </Button>
           </div>
         </Surface>
 
@@ -88,12 +89,12 @@ export function EmailPreviewPage() {
           </p>
           <p>Don't worry. You can always test back any time.</p>
           <div className="button-row">
-            <button type="button" className="button button--primary">
+            <Button type="button" variant="primary">
               Test back now
-            </button>
-            <button type="button" className="button button--secondary">
+            </Button>
+            <Button type="button" variant="secondary">
               Open Analytics
-            </button>
+            </Button>
           </div>
         </Surface>
       </div>

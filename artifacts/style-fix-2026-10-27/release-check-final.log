@@ -1,0 +1,55 @@
+
+> test4test@0.1.0 ds:check
+> npm run ds:check:release
+
+
+> test4test@0.1.0 ds:check:release
+> npm run format:check && npm run lint && npm run typecheck && npm run ds:validate && npm run test && npm run ds:a11y && npm run ds:visual && npm run build
+
+
+> test4test@0.1.0 format:check
+> prettier --check "design-system/**/*.{ts,tsx,css,json,md}" "src/**/*.{ts,tsx,css}" ".storybook/**/*.{ts,tsx}" "tests/**/*.{ts,tsx,json}" "scripts/**/*.{mjs,ts}"
+
+Checking formatting...
+All matched files use Prettier code style!
+
+> test4test@0.1.0 lint
+> eslint src design-system .storybook tests scripts
+
+
+C:\Projects\Test4Test-Redesign\src\context\ChatContext.tsx
+  133:15  warning  The ref value 'request.current' will likely have changed by the time this effect cleanup function runs. If this ref points to a node rendered by React, copy 'request.current' to a variable inside the effect, and use that variable in the cleanup function  react-hooks/exhaustive-deps
+
+C:\Projects\Test4Test-Redesign\src\pages\AdminPage.tsx
+  144:6  warning  React Hook useEffect has a missing dependency: 'loadReports'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Projects\Test4Test-Redesign\src\pages\EarnPage.tsx
+   759:6  warning  React Hook useEffect has a missing dependency: 'currentUser'. Either include it or remove the dependency array                                      react-hooks/exhaustive-deps
+   822:6  warning  React Hook useEffect has missing dependencies: 'currentUser' and 'visibilitySummary'. Either include them or remove the dependency array            react-hooks/exhaustive-deps
+   919:6  warning  React Hook useEffect has missing dependencies: 'currentUser' and 'defaultSelectedProductTypes'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+   996:6  warning  React Hook useEffect has missing dependencies: 'currentUser' and 'selectedProductTypes'. Either include them or remove the dependency array         react-hooks/exhaustive-deps
+  1032:6  warning  React Hook useEffect has a missing dependency: 'currentUser'. Either include it or remove the dependency array                                      react-hooks/exhaustive-deps
+  1221:6  warning  React Hook useEffect has a missing dependency: 'currentUser'. Either include it or remove the dependency array                                      react-hooks/exhaustive-deps
+  1249:6  warning  React Hook useEffect has a missing dependency: 'currentUser'. Either include it or remove the dependency array                                      react-hooks/exhaustive-deps
+
+C:\Projects\Test4Test-Redesign\src\pages\SubmissionsPage.tsx
+  145:6  warning  React Hook useEffect has a missing dependency: 'currentUser'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Projects\Test4Test-Redesign\src\pages\TestSessionPage.tsx
+   861:6  warning  React Hook useEffect has a missing dependency: 'submission'. Either include it or remove the dependency array                                                   react-hooks/exhaustive-deps
+  2042:6  warning  React Hook useEffect has a missing dependency: 'stopMicrophonePreviewStream'. Either include it or remove the dependency array                                  react-hooks/exhaustive-deps
+  2082:6  warning  React Hook useEffect has missing dependencies: 'closeRecordingPipWindow' and 'renderRecordingPipWindow'. Either include them or remove the dependency array     react-hooks/exhaustive-deps
+  2208:6  warning  React Hook useEffect has missing dependencies: 'cleanupActiveCaptureStreams' and 'closeRecordingPipWindow'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+
+✖ 14 problems (0 errors, 14 warnings)
+
+
+> test4test@0.1.0 typecheck
+> tsc
+
+
+> test4test@0.1.0 ds:validate
+> node scripts/validate-design-system.mjs && node scripts/generate-chat-email.mjs --check
+
+Design-system validation failed with 1 issue(s):
+- Expired design-system exception: supabase-transactional-email-functions

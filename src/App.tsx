@@ -9,7 +9,7 @@ import {
   useLocation,
   useParams,
 } from "react-router-dom";
-import { Alert, Button, Container, Skeleton, Stack } from "@test4test/design-system";
+import { Alert, Button, LoadingIndicator, Stack } from "@test4test/design-system";
 import { AppStateProvider, useAppState } from "./context/AppStateContext";
 import { ChatProvider } from "./context/ChatContext";
 import { AppShell } from "./components/Layout";
@@ -97,14 +97,10 @@ function RouteNavigation() {
 
 function RouteLoading() {
   return (
-    <Container>
-      <Stack aria-busy="true" aria-live="polite" gap="lg" role="status">
-        <span className="ds-sr-only">Loading page</span>
-        <Skeleton />
-        <Skeleton />
-        <Skeleton />
-      </Stack>
-    </Container>
+    <main>
+      <h1 className="ds-sr-only">Loading page</h1>
+      <LoadingIndicator variant="page" />
+    </main>
   );
 }
 

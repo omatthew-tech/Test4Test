@@ -101,7 +101,7 @@ for (const viewport of [
   });
 }
 
-test("home managed recruitment follows the free-feedback showcase and uses animated media", async ({
+test("home managed recruitment shows first-time business owners after testable products", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -110,20 +110,6 @@ test("home managed recruitment follows the free-feedback showcase and uses anima
   const freeFeedbackSection = page.getByTestId("free-feedback-section");
   const testableProductsSection = page.getByTestId("home-testable-products-section");
   const managedSection = page.getByTestId("home-managed-recruitment-section");
-  const images = managedSection.locator("img");
-
-  await expect(
-    managedSection.getByRole("heading", {
-      level: 2,
-      name: "Go Wild",
-    }),
-  ).toBeVisible();
-  await expect(managedSection.getByRole("heading", { level: 3 })).toHaveCount(2);
-  await expect(managedSection.getByRole("button", { name: "Try Test4Test Premium" })).toBeVisible();
-  await expect(managedSection.getByText("Pause animations", { exact: true })).toHaveCount(0);
-  await expect(images.nth(0)).toHaveAttribute("src", "/images/animations/monkey-typing-loop.webp");
-  await expect(images.nth(1)).toHaveAttribute("src", "/images/animations/monkey-vine-loop.webp");
-
   await expect(freeFeedbackSection.locator("xpath=following-sibling::*[1]")).toHaveAttribute(
     "data-testid",
     "home-testable-products-section",
@@ -132,17 +118,56 @@ test("home managed recruitment follows the free-feedback showcase and uses anima
     "data-testid",
     "home-managed-recruitment-section",
   );
+
+  await expect(managedSection.getByText("Test4Test Premium", { exact: true })).toBeVisible();
+  await expect(managedSection.getByRole("heading", { level: 2 })).toHaveText(
+    "Reach the people you’re building for",
+  );
+  await expect(managedSection.locator("p")).toHaveText(
+    "Tell us who should try your app. Our AI agents find real users for you. They're not professional survey takers, they're actually experiencing the problem you're trying to solve.",
+  );
+  await expect(managedSection.getByRole("heading", { level: 3 })).toHaveText(
+    "First time business owners",
+  );
+  await expect(managedSection.getByRole("listitem")).toHaveText([
+    "Struggles to setup social media ads",
+    "No idea what AI agents are",
+    "Just wants to sell their homemade products",
+  ]);
+  await expect(managedSection).not.toContainText(
+    /Paid service|Example audience for a shipping app/,
+  );
+  const portraits = managedSection.locator("img");
+  await expect(portraits).toHaveCount(3);
+  await managedSection.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() =>
+      portraits.evaluateAll((images) =>
+        images.every(
+          (image) =>
+            image instanceof HTMLImageElement && image.naturalWidth > 0 && image.alt === "",
+        ),
+      ),
+    )
+    .toBe(true);
+  await managedSection.getByRole("button", { name: "Try now", exact: true }).click();
+  await expect(page).toHaveURL(/\/submit$/);
 });
 
-test("home managed recruitment uses static posters for reduced motion", async ({ page }) => {
+test("home managed recruitment starts a named test from a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
+  await page.getByRole("textbox", { name: "App name" }).fill("Shipping labels");
 
-  const managedSection = page.getByTestId("home-managed-recruitment-section");
-  await expect(managedSection.getByText("Pause animations", { exact: true })).toHaveCount(0);
-  await expect(
-    managedSection.locator('source[media="(prefers-reduced-motion: reduce)"]'),
-  ).toHaveCount(2);
+  const section = page.getByTestId("home-managed-recruitment-section");
+  const action = section.getByRole("button", { name: "Try now", exact: true });
+  await section.scrollIntoViewIfNeeded();
+  await expect(action).toBeInViewport({ ratio: 1 });
+  await action.focus();
+  await action.press("Enter");
+  await expect(page).toHaveURL(/\/submit\?productName=Shipping%20labels$/);
+  await expect(page.getByRole("textbox", { name: "App name" })).toHaveValue("Shipping labels");
 });
 
 test("home Trusted by section shows six Earn cards in an accessible horizontal loop", async ({
@@ -202,7 +227,11 @@ test("home Trusted by section shows six Earn cards in an accessible horizontal l
   expect(Math.abs((cardPositions[1]?.top ?? 0) - (cardPositions[0]?.top ?? 0))).toBeLessThan(1);
 
   await page.getByTestId("home-trusted-by-viewport").hover();
-  await expect(track).toHaveCSS("animation-play-state", "paused");
+  await expect(track).toHaveCSS("animation-play-state", "running");
+  const hoveredTransform = await track.evaluate((element) => getComputedStyle(element).transform);
+  await expect
+    .poll(() => track.evaluate((element) => getComputedStyle(element).transform))
+    .not.toBe(hoveredTransform);
 
   const keyframes = await track.evaluate((element) =>
     element
@@ -365,7 +394,7 @@ for (const viewport of [
         };
         await card.hover({ position });
         await expect(card).toHaveCSS("opacity", "1");
-        await expect(track).toHaveCSS("animation-play-state", "paused");
+        await expect(track).toHaveCSS("animation-play-state", "running");
         expect(
           await card.evaluate((element, point) => {
             const rect = element.getBoundingClientRect();
@@ -1320,8 +1349,8 @@ for (const viewport of [
 
     if (viewport.width >= 768) {
       const navigation = page.getByRole("navigation", { name: "Primary" });
-      await expect(navigation.getByRole("link")).toHaveText(["Earn", "Share", "My Feedback"]);
-      await expect(navigation.getByRole("link", { name: "My Feedback" })).toHaveAttribute(
+      await expect(navigation.getByRole("link")).toHaveText(["Earn", "Share", "Feedback"]);
+      await expect(navigation.getByRole("link", { name: "Feedback" })).toHaveAttribute(
         "aria-current",
         "page",
       );

@@ -6,6 +6,7 @@ export * from "./components/data-display";
 export * from "./components/feedback";
 export * from "./components/inputs";
 export * from "./components/layout";
+export * from "./components/loading-indicator";
 export * from "./components/navigation";
 export * from "./components/overlays";
 export * from "./components/product";

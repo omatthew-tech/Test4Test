@@ -1,5 +1,6 @@
 .panel {
   min-width: var(--ds-semantic-space-zero);
+  overflow-wrap: anywhere;
 }
 
 .controls {

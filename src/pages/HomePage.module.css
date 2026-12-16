@@ -17,8 +17,7 @@
 
 .howItWorksContent,
 .freeFeedbackSectionContent,
-.testableProductsContent,
-.managedRecruitmentContent {
+.testableProductsContent {
   gap: var(--ds-semantic-space-stack-2xl);
 }
 
@@ -104,7 +103,6 @@
   animation: none;
 }
 
-.trustedByViewport:hover .trustedByTrack,
 .trustedByViewport:focus-within .trustedByTrack {
   animation-play-state: paused;
 }
@@ -539,7 +537,7 @@
 
 .howItWorksHeading,
 .freeFeedbackHeading,
-.managedRecruitmentHeading h2,
+.managedRecruitmentCopy h2,
 .testableProductsHeading h2 {
   font-size: var(--ds-semantic-typography-heading-page-mobile-size);
   font-weight: var(--ds-semantic-typography-weight-semibold);
@@ -908,102 +906,108 @@
   margin-block-start: var(--ds-semantic-space-inline-2xl);
 }
 
-.managedRecruitment {
-  margin-inline: calc(var(--ds-semantic-space-inline-sm) * -1);
-  padding-inline: var(--ds-semantic-space-inline-sm);
-  border-radius: var(--ds-semantic-radius-feature);
-  background: var(--ds-semantic-color-action-tint);
-}
-
-.managedRecruitmentContent {
-  align-items: stretch;
-}
-
-.managedRecruitmentHeader {
+.pageSections > .managedRecruitment {
   display: grid;
-  gap: var(--ds-semantic-space-stack-md);
-}
-
-.managedRecruitmentHeading {
-  max-width: var(--ds-semantic-size-content-data);
-  justify-self: center;
-  align-items: center;
-  text-align: center;
-}
-
-.managedRecruitmentHeading p,
-.managedComparisonCopy p {
-  color: var(--ds-semantic-color-text-secondary);
-}
-
-.managedComparisonGrid {
   grid-template-columns: minmax(0, 1fr);
-  align-items: stretch;
+  align-items: center;
+  gap: var(--ds-semantic-space-inline-2xl);
+  padding: var(--ds-semantic-space-inline-2xl) var(--ds-semantic-space-inset-card-mobile)
+    var(--ds-semantic-space-inset-card-mobile);
+  border-radius: var(--ds-semantic-radius-feature);
+  background: var(--ds-semantic-color-premium-surface);
+  overflow-wrap: anywhere;
 }
 
-.managedComparisonCard {
-  display: grid;
-  height: 100%;
-  grid-template-rows: auto 1fr;
-  gap: var(--ds-semantic-space-stack-lg);
-  overflow: hidden;
-}
-
-.managedComparisonMedia {
-  display: block;
-  overflow: hidden;
-  border-radius: var(--ds-semantic-radius-surface);
-  background: var(--ds-semantic-color-background-subtle);
-}
-
-.managedComparisonImage {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-}
-
-.managedComparisonImageMuted {
-  /* ds-exception: home-managed-comparison-media */
-  filter: grayscale(1);
-  opacity: 0.55;
-}
-
-.managedComparisonCopy {
-  align-content: start;
-}
-
-.managedComparisonCopy h3 {
-  font-size: var(--ds-semantic-typography-heading-small-size);
-  line-height: var(--ds-semantic-typography-heading-small-line-height);
-}
-
-.managedComparisonLabel {
-  color: var(--ds-semantic-color-text-secondary);
-  font-size: var(--ds-semantic-typography-caption-size);
-  font-weight: var(--ds-semantic-typography-weight-semibold);
-  line-height: var(--ds-semantic-typography-caption-line-height);
-  text-transform: uppercase;
-}
-
-.managedPremiumCard {
-  border-color: var(--ds-semantic-color-action-primary);
-  box-shadow: var(--ds-semantic-shadow-raised);
+.managedRecruitmentCopy {
+  align-items: flex-start;
+  max-width: var(--ds-semantic-size-content-form);
 }
 
 .managedPremiumLabel {
-  color: var(--ds-semantic-color-action-primary-strong);
+  color: var(--ds-semantic-color-premium-accent-strong);
+  font-size: var(--ds-semantic-typography-interface-size);
+  font-weight: var(--ds-semantic-typography-weight-semibold);
+  line-height: var(--ds-semantic-typography-interface-line-height);
 }
 
-.managedPremiumBody {
-  display: grid;
-  align-items: end;
-  gap: var(--ds-semantic-space-stack-lg);
+.managedPremiumMark {
+  width: var(--ds-semantic-size-icon-large);
+  color: var(--ds-semantic-color-premium-accent);
+}
+
+.managedRecruitmentCopy h2 {
+  letter-spacing: var(--ds-semantic-typography-heading-page-tracking);
+}
+
+.managedRecruitmentCopy p {
+  color: var(--ds-semantic-color-text-secondary);
 }
 
 .managedRecruitmentCta {
+  --ds-component-button-primary-background-default: var(--ds-semantic-color-premium-accent);
+  --ds-component-button-primary-background-hover: var(--ds-semantic-color-premium-accent-strong);
+
+  margin-block-start: var(--ds-semantic-space-stack-sm);
+}
+
+.managedRecruitment .managedAudience {
   width: 100%;
+  max-width: var(--ds-semantic-size-overlay-dialog);
+  margin: var(--ds-semantic-space-zero);
+  justify-self: center;
+  padding: var(--ds-semantic-space-inline-md);
+  border-color: var(--ds-semantic-color-border-subtle);
+}
+
+.managedAudience .managedPortraits {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.managedPortraits img {
+  width: 100%;
+  height: auto;
+  border-radius: var(--ds-semantic-radius-control);
+}
+
+.managedAudience figcaption {
+  padding: var(--ds-semantic-space-stack-md) var(--ds-semantic-space-inline-xs)
+    var(--ds-semantic-space-stack-sm);
+}
+
+.managedAudience h3 {
+  font-size: var(--ds-semantic-typography-heading-small-size);
+  line-height: var(--ds-semantic-typography-heading-small-line-height);
+  letter-spacing: var(--ds-semantic-typography-heading-tracking);
+}
+
+.managedAudience ul {
+  padding: var(--ds-semantic-space-zero);
+  margin-block-start: var(--ds-semantic-space-inline-md);
+  list-style: none;
+  color: var(--ds-semantic-color-text-secondary);
+  font-size: var(--ds-semantic-typography-interface-size);
+  line-height: var(--ds-semantic-typography-interface-line-height);
+}
+
+.managedAudience li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ds-semantic-space-inline-sm);
+}
+
+.managedAudience li svg {
+  flex: none;
+  color: var(--ds-semantic-color-premium-accent);
+}
+
+@media (width < 768px) {
+  .managedRecruitmentCopy {
+    padding-inline: var(--ds-semantic-space-inline-xs);
+  }
+
+  .managedRecruitmentCta {
+    width: 100%;
+  }
 }
 
 .quality {
@@ -1193,8 +1197,7 @@
 
   .howItWorksContent,
   .freeFeedbackSectionContent,
-  .testableProductsContent,
-  .managedRecruitmentContent {
+  .testableProductsContent {
     gap: var(--ds-semantic-space-stack-section-large);
   }
 
@@ -1248,9 +1251,20 @@
     padding-inline: var(--ds-semantic-space-stack-xl);
   }
 
-  .managedRecruitment {
-    margin-inline: 0;
-    padding-inline: var(--ds-semantic-space-stack-xl);
+  .pageSections > .managedRecruitment {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ds-semantic-space-stack-xl);
+    padding: var(--ds-semantic-space-stack-2xl) var(--ds-semantic-space-stack-xl);
+  }
+
+  .managedPremiumLabel {
+    font-size: var(--ds-semantic-typography-body-size);
+    line-height: var(--ds-semantic-typography-body-line-height);
+  }
+
+  .managedRecruitmentCopy h2 {
+    font-size: var(--ds-semantic-typography-heading-page-desktop-size);
+    line-height: var(--ds-semantic-typography-heading-page-desktop-line-height);
   }
 }
 
@@ -1277,8 +1291,40 @@
     line-height: var(--ds-semantic-typography-lead-desktop-line-height);
   }
 
-  .managedRecruitment {
-    padding-inline: var(--ds-semantic-space-stack-2xl);
+  .pageSections > .managedRecruitment {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: var(--ds-semantic-space-stack-section);
+    padding: var(--ds-semantic-space-stack-section);
+  }
+
+  .managedRecruitment .managedRecruitmentCopy {
+    gap: var(--ds-semantic-space-stack-lg);
+  }
+
+  .managedRecruitmentCopy h2 {
+    letter-spacing: var(--ds-semantic-typography-heading-hero-tracking);
+  }
+
+  .managedRecruitmentCopy p {
+    font-size: var(--ds-semantic-typography-lead-mobile-size);
+    line-height: var(--ds-semantic-typography-lead-mobile-line-height);
+  }
+
+  .managedRecruitment .managedAudience {
+    padding: var(--ds-semantic-space-inset-card-desktop);
+  }
+
+  .managedAudience figcaption {
+    padding-block-start: var(--ds-semantic-space-stack-lg);
+  }
+
+  .managedAudience ul {
+    font-size: var(--ds-semantic-typography-body-size);
+    line-height: var(--ds-semantic-typography-body-line-height);
+  }
+
+  .managedAudience li {
+    align-items: center;
   }
 
   .managedRecruitment,
@@ -1293,30 +1339,6 @@
   .qualityGrid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: var(--ds-semantic-space-stack-section);
-  }
-
-  .managedComparisonGrid {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
-  }
-
-  .managedComparisonImage {
-    height: calc(var(--ds-semantic-size-control-large) * 6);
-    aspect-ratio: auto;
-  }
-
-  .managedPremiumBody {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-  }
-
-  .managedPremiumBody .managedComparisonCopy {
-    flex: 1 1 var(--ds-semantic-size-content-compact-form);
-  }
-
-  .managedRecruitmentCta {
-    width: auto;
-    flex-shrink: 0;
   }
 
   .heroTitle {
@@ -1338,7 +1360,7 @@
 
   .howItWorksHeading,
   .freeFeedbackHeading,
-  .managedRecruitmentHeading h2,
+  .managedRecruitmentCopy h2,
   .testableProductsHeading h2 {
     font-size: var(--ds-semantic-typography-heading-display-mobile-size);
     line-height: var(--ds-semantic-typography-heading-display-mobile-line-height);

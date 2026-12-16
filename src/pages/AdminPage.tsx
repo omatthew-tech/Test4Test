@@ -1,3 +1,4 @@
+import { Button, LoadingIndicator } from "@test4test/design-system";
 import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, ExternalLink, ShieldAlert, XCircle } from "lucide-react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
@@ -227,10 +228,10 @@ export function AdminPage() {
 
         {isLoadingReports ? (
           <Surface>
-            <div className="empty-state">
-              <h3>Loading reports</h3>
-              <p>Checking the latest test reports and apps waiting for review.</p>
-            </div>
+            <LoadingIndicator
+              label="Loading reports"
+              description="Checking the latest test reports and apps waiting for review."
+            />
           </Surface>
         ) : null}
 
@@ -250,14 +251,14 @@ export function AdminPage() {
                       {submission.reasonLabel}
                     </p>
                   </div>
-                  <button
+                  <Button
                     type="button"
-                    className="button button--primary"
+                    variant="primary"
                     onClick={() => void restoreSubmission(submission.submissionId)}
                     disabled={activeAction === `restore:${submission.submissionId}`}
                   >
                     Restore live
-                  </button>
+                  </Button>
                 </div>
               ))}
             </div>
@@ -349,13 +350,9 @@ function AdminReportCard({
                     : "Confirm this test is not OK? The app will be paused, the reporter will get a credit, and both users will be emailed."}
                 </p>
                 <div className="inline-actions inline-actions--compact">
-                  <button
+                  <Button
                     type="button"
-                    className={
-                      activePendingDecision === "ok"
-                        ? "button button--primary"
-                        : "button button--danger"
-                    }
+                    variant={activePendingDecision === "ok" ? "primary" : "danger"}
                     onClick={() => void onDecide(report.id, activePendingDecision)}
                     disabled={activeAction !== null}
                   >
@@ -367,37 +364,37 @@ function AdminReportCard({
                       <XCircle size={16} />
                     )}
                     {activePendingDecision === "ok" ? "Confirm test is OK" : "Confirm not OK"}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
-                    className="button button--secondary"
+                    variant="secondary"
                     onClick={onCancelDecision}
                     disabled={activeAction !== null}
                   >
                     Cancel
-                  </button>
+                  </Button>
                 </div>
               </div>
             ) : (
               <>
-                <button
+                <Button
                   type="button"
-                  className="button button--secondary"
+                  variant="secondary"
                   onClick={() => onRequestDecision({ reportId: report.id, decision: "ok" })}
                   disabled={activeAction !== null}
                 >
                   <CheckCircle2 size={16} />
                   Test is OK
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
-                  className="button button--danger"
+                  variant="danger"
                   onClick={() => onRequestDecision({ reportId: report.id, decision: "not_ok" })}
                   disabled={activeAction !== null}
                 >
                   <XCircle size={16} />
                   Not OK
-                </button>
+                </Button>
               </>
             )
           ) : (

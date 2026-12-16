@@ -44,6 +44,16 @@ export async function checkAuthHealth(
       path: "/rest/v1/submissions?select=id&limit=0",
       headers: role === "anon" ? { ...headers, Authorization: `Bearer ${key}` } : headers,
     },
+    {
+      name: "Guest analytics preflight",
+      path: "/functions/v1/track-analytics-event",
+      method: "OPTIONS",
+      headers: {
+        Origin: origin,
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "apikey,authorization,content-type",
+      },
+    },
   ];
   return Promise.all(
     probes.map(async (probe) => {
@@ -64,6 +74,7 @@ export async function checkAuthHealth(
         } else if (probe.path === "/auth/v1/settings") {
           const body = await response.json();
           if (body.external?.email !== true) throw new Error("Email authentication is not enabled");
+          if (body.disable_signup === true) throw new Error("New account registration is disabled");
         } else if (probe.method === "OPTIONS") {
           const methods =
             response.headers
@@ -75,7 +86,7 @@ export async function checkAuthHealth(
               .get("access-control-allow-headers")
               ?.toLowerCase()
               .split(/\s*,\s*/) ?? [];
-          if (!methods.includes("POST")) throw new Error("OTP POST is not allowed by CORS");
+          if (!methods.includes("POST")) throw new Error("POST is not allowed by CORS");
           for (const name of probe.headers["Access-Control-Request-Headers"].split(",")) {
             if (!allowed.includes(name) && !allowed.includes("*"))
               throw new Error(`CORS is missing ${name}`);

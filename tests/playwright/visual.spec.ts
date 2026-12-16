@@ -17,6 +17,7 @@ const representativeStories = [
 ];
 
 const contractStories = [
+  "components-loading-indicator--loading-indicator-contract",
   "components-timeline-range--timeline-range-contract",
   "components-video-player--video-player-contract",
   "components-actions--button-contract",

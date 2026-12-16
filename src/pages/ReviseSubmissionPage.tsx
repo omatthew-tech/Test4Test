@@ -1,7 +1,16 @@
 import { isRevisionRating } from "../lib/starRatings";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { Alert, Button, Dialog, Link, Stack, Surface, Textarea } from "@test4test/design-system";
+import {
+  Alert,
+  Button,
+  Dialog,
+  Link,
+  LoadingIndicator,
+  Stack,
+  Surface,
+  Textarea,
+} from "@test4test/design-system";
 import { AppShell } from "../components/Layout";
 import { useAppState } from "../context/AppStateContext";
 import { loadSubmittedFeedbackCards } from "../lib/submittedFeedback";
@@ -103,14 +112,18 @@ export function ReviseSubmissionPage() {
         <AppShell title="Revise feedback" eyebrowLabel={null}>
           <Surface>
             <Stack gap="md">
-              <p>
-                {!response
-                  ? "That submitted test could not be found."
-                  : error ||
-                    (!eligibility
-                      ? "Loading feedback…"
-                      : "This feedback is not currently eligible for revision. The test must be live, rated 1–4 stars, and have no pending rating dispute.")}
-              </p>
+              {response && !error && !eligibility ? (
+                <LoadingIndicator label="Loading feedback…" />
+              ) : (
+                <p>
+                  {!response
+                    ? "That submitted test could not be found."
+                    : error ||
+                      (!eligibility
+                        ? "Loading feedback…"
+                        : "This feedback is not currently eligible for revision. The test must be live, rated 1–4 stars, and have no pending rating dispute.")}
+                </p>
+              )}
               {error ? (
                 <Button onClick={() => setRetry((value) => value + 1)}>Try again</Button>
               ) : null}

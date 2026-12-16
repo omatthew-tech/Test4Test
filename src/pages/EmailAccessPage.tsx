@@ -4,6 +4,7 @@ import {
   ApplicationShell,
   Button,
   Container,
+  LoadingIndicator,
   Stack,
   Surface,
 } from "@test4test/design-system";
@@ -28,34 +29,39 @@ export function EmailAccessPage({ exchange }: { exchange: () => Promise<string> 
     };
   }, [exchange, attempt]);
 
+  if (!failure) {
+    return (
+      <main>
+        <h1 className="ds-sr-only">Signing you in</h1>
+        <LoadingIndicator
+          variant="page"
+          label="Signing you in"
+          description="Opening the test or feedback from your email…"
+        />
+      </main>
+    );
+  }
+
   return (
     <ApplicationShell mainClassName={styles.main}>
       <Container size="form">
         <Surface>
           <Stack gap="lg">
-            <h1 className={styles.heading}>
-              {failure ? "Email sign-in unavailable" : "Signing you in"}
-            </h1>
-            {failure ? (
-              <>
-                <Alert tone="danger">{failure.message}</Alert>
-                {failure.retryable ? (
-                  <Button
-                    onClick={() => {
-                      setFailure(null);
-                      setAttempt((value) => value + 1);
-                    }}
-                  >
-                    Try again
-                  </Button>
-                ) : null}
-                <Button variant="secondary" onClick={() => window.location.replace("/sign-in")}>
-                  Sign in normally
-                </Button>
-              </>
-            ) : (
-              <Alert>Opening the test or feedback from your email…</Alert>
-            )}
+            <h1 className={styles.heading}>Email sign-in unavailable</h1>
+            <Alert tone="danger">{failure.message}</Alert>
+            {failure.retryable ? (
+              <Button
+                onClick={() => {
+                  setFailure(null);
+                  setAttempt((value) => value + 1);
+                }}
+              >
+                Try again
+              </Button>
+            ) : null}
+            <Button variant="secondary" onClick={() => window.location.replace("/sign-in")}>
+              Sign in normally
+            </Button>
           </Stack>
         </Surface>
       </Container>

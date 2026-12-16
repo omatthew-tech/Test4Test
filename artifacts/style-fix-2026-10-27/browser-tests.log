@@ -1,0 +1,90 @@
+
+Running 17 tests using 1 worker
+
+(node:26744) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 tests\playwright\microphone-journeys.spec.ts:243:3 › upload confirmation and saved-recording dropdown at 390 (2.7s)
+  ok  2 tests\playwright\microphone-journeys.spec.ts:299:5 › recording-only legacy test unlocks submit without answers at 390 (2.2s)
+  ok  3 tests\playwright\microphone-journeys.spec.ts:299:5 › recording-only revision unlocks submit without answers at 390 (2.2s)
+  ok  4 tests\playwright\microphone-journeys.spec.ts:243:3 › upload confirmation and saved-recording dropdown at 1440 (1.9s)
+  ok  5 tests\playwright\microphone-journeys.spec.ts:299:5 › recording-only legacy test unlocks submit without answers at 1440 (2.3s)
+  ok  6 tests\playwright\microphone-journeys.spec.ts:299:5 › recording-only revision unlocks submit without answers at 1440 (2.1s)
+  ok  7 tests\playwright\microphone-journeys.spec.ts:337:1 › floating recorder starts, pauses, resumes, and finalizes capture (7.4s)
+  ok  8 tests\playwright\microphone-journeys.spec.ts:597:1 › upload recovery disclosure preserves focus and downloads a backup without stopping upload (1.8s)
+  ok  9 tests\playwright\microphone-journeys.spec.ts:759:1 › failed automatic upload exposes manual backup upload on the test page (1.4s)
+  x  10 tests\playwright\microphone-journeys.spec.ts:795:3 › tester tasks advance in sync with a ready state before each recording segment at mobile (6.3s)
+(node:35688) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  11 tests\playwright\microphone-journeys.spec.ts:795:3 › tester tasks advance in sync with a ready state before each recording segment at desktop (6.3s)
+(node:21228) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 12 tests\playwright\microphone-journeys.spec.ts:1050:3 › microphone check unlocks screen sharing at mobile (1.4s)
+  ok 13 tests\playwright\microphone-journeys.spec.ts:1050:3 › microphone check unlocks screen sharing at desktop (1.4s)
+  ok 14 tests\playwright\style-drift.spec.ts:3:1 › application fields retain canonical resting and focus borders (1.2s)
+  ok 15 tests\playwright\style-drift.spec.ts:11:1 › profile actions retain destructive emphasis and dialog focus behavior (1.2s)
+  ok 16 tests\playwright\style-drift.spec.ts:28:1 › shared recordings use the same labeled player controls as clips (387ms)
+  ok 17 tests\playwright\style-drift.spec.ts:36:1 › admin error content stays inside the page at the minimum viewport (986ms)
+
+
+  1) tests\playwright\microphone-journeys.spec.ts:795:3 › tester tasks advance in sync with a ready state before each recording segment at mobile 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+      Object {
+        "contentFits": true,
+    -   "fontSize": "14.4px",
+    +   "fontSize": "14px",
+        "fontWeight": "400",
+        "overflowY": "visible",
+      }
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      924 |         }),
+      925 |       )
+    > 926 |       .toEqual({ contentFits: true, fontSize: "14.4px", fontWeight: "400", overflowY: "visible" });
+          |        ^
+      927 |
+      928 |     await page.evaluate(() => {
+      929 |       window.__testRecordingPipDocument?.getElementById("recording-pip-next")?.click();
+        at C:\Projects\Test4Test-Redesign\tests\playwright\microphone-journeys.spec.ts:926:8
+
+    Error Context: artifacts\style-fix-2026-10-27\test-results\microphone-journeys-tester-18824-recording-segment-at-mobile\error-context.md
+
+  2) tests\playwright\microphone-journeys.spec.ts:795:3 › tester tasks advance in sync with a ready state before each recording segment at desktop 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+      Object {
+        "contentFits": true,
+    -   "fontSize": "14.4px",
+    +   "fontSize": "14px",
+        "fontWeight": "400",
+        "overflowY": "visible",
+      }
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      924 |         }),
+      925 |       )
+    > 926 |       .toEqual({ contentFits: true, fontSize: "14.4px", fontWeight: "400", overflowY: "visible" });
+          |        ^
+      927 |
+      928 |     await page.evaluate(() => {
+      929 |       window.__testRecordingPipDocument?.getElementById("recording-pip-next")?.click();
+        at C:\Projects\Test4Test-Redesign\tests\playwright\microphone-journeys.spec.ts:926:8
+
+    Error Context: artifacts\style-fix-2026-10-27\test-results\microphone-journeys-tester-178a0-ecording-segment-at-desktop\error-context.md
+
+  2 failed
+    tests\playwright\microphone-journeys.spec.ts:795:3 › tester tasks advance in sync with a ready state before each recording segment at mobile 
+    tests\playwright\microphone-journeys.spec.ts:795:3 › tester tasks advance in sync with a ready state before each recording segment at desktop 
+  15 passed (46.5s)

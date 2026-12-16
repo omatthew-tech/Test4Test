@@ -1,0 +1,66 @@
+Inspecting shared-clip
+{"name":"shared-clip","violations":[{"width":1440,"ids":[]},{"width":390,"ids":[]}],"reflow320":{"width":320,"scrollWidth":320}}
+Inspecting messages
+{"name":"messages","violations":[{"width":1440,"ids":[]},{"width":390,"ids":[]}],"reflow320":{"width":320,"scrollWidth":320}}
+Inspecting message-conversation
+{"name":"message-conversation","violations":[{"width":1440,"ids":[]},{"width":390,"ids":[]}],"reflow320":{"width":320,"scrollWidth":320}}
+Inspecting home
+{"name":"home","violations":[{"width":1440,"ids":["color-contrast"]},{"width":390,"ids":["color-contrast"]}],"reflow320":{"width":320,"scrollWidth":320}}
+Inspecting sign-in
+{"name":"sign-in","violations":[{"width":1440,"ids":[]},{"width":390,"ids":[]}],"reflow320":{"width":320,"scrollWidth":320}}
+Inspecting submit-test
+{"name":"submit-test","violations":[{"width":1440,"ids":[]},{"width":390,"ids":[]}],"reflow320":{"width":320,"scrollWidth":320}}
+Inspecting verify
+{"name":"verify","violations":[{"width":1440,"ids":[]},{"width":390,"ids":[]}],"reflow320":{"width":320,"scrollWidth":320}}
+Inspecting tester-landing
+{"name":"tester-landing","violations":[{"width":1440,"ids":[]},{"width":390,"ids":[]}],"reflow320":{"width":320,"scrollWidth":320}}
+Inspecting tester-signup
+{"name":"tester-signup","violations":[{"width":1440,"ids":[]},{"width":390,"ids":[]}],"reflow320":{"width":320,"scrollWidth":320}}
+Inspecting blog
+{"name":"blog","violations":[{"width":1440,"ids":[]},{"width":390,"ids":[]}],"reflow320":{"width":320,"scrollWidth":320}}
+Inspecting blog-post
+{"name":"blog-post","violations":[{"width":1440,"ids":[]},{"width":390,"ids":[]}],"reflow320":{"width":320,"scrollWidth":320}}
+Inspecting earn
+{"name":"earn","violations":[{"width":1440,"ids":[]},{"width":390,"ids":[]}],"reflow320":{"width":320,"scrollWidth":320}}
+Inspecting earn-tester-locked
+{"name":"earn-tester-locked","violations":[{"width":1440,"ids":[]},{"width":390,"ids":[]}],"reflow320":{"width":320,"scrollWidth":320}}
+Inspecting earn-tester-unlocked-paid
+{"name":"earn-tester-unlocked-paid","violations":[{"width":1440,"ids":[]},{"width":390,"ids":[]}],"reflow320":{"width":320,"scrollWidth":320}}
+Inspecting earn-tester-unlocked-empty
+{"name":"earn-tester-unlocked-empty","violations":[{"width":1440,"ids":[]},{"width":390,"ids":[]}],"reflow320":{"width":320,"scrollWidth":320}}
+Inspecting share
+{"name":"share","violations":[{"width":1440,"ids":[]},{"width":390,"ids":[]}],"reflow320":{"width":320,"scrollWidth":320}}
+Inspecting analytics
+{"name":"analytics","violations":[{"width":1440,"ids":[]},{"width":390,"ids":[]}],"reflow320":{"width":320,"scrollWidth":320}}
+Inspecting recording-view
+{"name":"recording-view","violations":[{"width":1440,"ids":[]},{"width":390,"ids":[]}],"reflow320":{"width":320,"scrollWidth":320}}
+Inspecting shared-recording
+{"name":"shared-recording","violations":[{"width":1440,"ids":[]},{"width":390,"ids":[]}],"reflow320":{"width":320,"scrollWidth":320}}
+Inspecting email-preview
+{"name":"email-preview","violations":[{"width":1440,"ids":[]},{"width":390,"ids":[]}],"reflow320":{"width":320,"scrollWidth":320}}
+Inspecting test-session
+{"name":"test-session","violations":[{"width":1440,"ids":[]},{"width":390,"ids":[]}],"reflow320":{"width":320,"scrollWidth":320}}
+Inspecting test-session-recording
+{"name":"test-session-recording","violations":[{"width":1440,"ids":[]},{"width":390,"ids":[]}],"reflow320":{"width":320,"scrollWidth":320}}
+Inspecting test-success
+{"name":"test-success","violations":[{"width":1440,"ids":[]},{"width":390,"ids":[]}],"reflow320":{"width":320,"scrollWidth":320}}
+Inspecting test-success-tester
+{"name":"test-success-tester","violations":[{"width":1440,"ids":[]},{"width":390,"ids":[]}],"reflow320":{"width":320,"scrollWidth":320}}
+Inspecting submissions
+{"name":"submissions","violations":[{"width":1440,"ids":[]},{"width":390,"ids":[]}],"reflow320":{"width":320,"scrollWidth":320}}
+Inspecting revise-response
+{"name":"revise-response","violations":[{"width":1440,"ids":[]},{"width":390,"ids":[]}],"reflow320":{"width":320,"scrollWidth":320}}
+Inspecting credits
+{"name":"credits","violations":[{"width":1440,"ids":[]},{"width":390,"ids":[]}],"reflow320":{"width":320,"scrollWidth":320}}
+Inspecting buy-credits
+{"name":"buy-credits","violations":[{"width":1440,"ids":[]},{"width":390,"ids":[]}],"reflow320":{"width":320,"scrollWidth":320}}
+Inspecting profile
+{"name":"profile","violations":[{"width":1440,"ids":[]},{"width":390,"ids":[]}],"reflow320":{"width":320,"scrollWidth":320}}
+Inspecting profile-tester
+{"name":"profile-tester","violations":[{"width":1440,"ids":[]},{"width":390,"ids":[]}],"reflow320":{"width":320,"scrollWidth":320}}
+Inspecting admin
+{"name":"admin","violations":[{"width":1440,"ids":[]},{"width":390,"ids":[]}],"reflow320":{"width":320,"scrollWidth":374}}
+Inspecting banned
+{"name":"banned","violations":[{"width":1440,"ids":[]},{"width":390,"ids":[]}],"reflow320":{"width":320,"scrollWidth":320}}
+Inspecting not-found-fallback
+{"name":"not-found-fallback","violations":[{"width":1440,"ids":[]},{"width":390,"ids":[]}],"reflow320":{"width":320,"scrollWidth":320}}

@@ -1,0 +1,29 @@
+{
+  "date": "2026-10-27",
+  "scope": "Shared loading animation and page/section integrations",
+  "bundleMeasurement": {
+    "gzipJavaScriptBytes": 1806,
+    "gzipCssBytes": 414,
+    "gzipTotalBytes": 2220,
+    "excludesExistingReact": true,
+    "newAnimationDependencies": 0,
+    "animationMediaDownloads": 0,
+    "cache": "Existing immutable HTTP caching for versioned assets; bounded shared in-memory SVG frames during navigation"
+  },
+  "checks": {
+    "productionBuild": "passed",
+    "typecheck": "passed",
+    "changedFileFormatting": "passed",
+    "changedFileLint": "0 errors; 9 existing hook warnings",
+    "loaderUnitTests": "5 passed",
+    "appStateLoadingTests": "28 passed",
+    "storybookInteractionsAndAccessibility": "3 passed",
+    "emailAccessBrowserTests": "12 passed",
+    "responsiveVisualComparisons": "4 passed",
+    "routeBrowserChecks": "390x844 and 1440x900: startup, lazy route, recording loading, completion, error and retry; zero accessibility violations or horizontal overflow",
+    "motion": "Arrows change geometry while the logo remains upright; reduced motion stops the animation",
+    "fullUnitSuite": "844 passed, 1 skipped, 1 failed: Earn visibility test expects the removed Loading Rank label",
+    "fastCheckGate": "Blocked by the existing expired supabase-transactional-email-functions exception",
+    "releaseGate": "Blocked by the existing expired supabase-transactional-email-functions exception"
+  }
+}

@@ -20,6 +20,11 @@ import {
   processReportShareReminder,
   reportShareReminderTemplateKeys,
 } from "../_shared/report-share-reminders.ts";
+import {
+  inspectUnreadFeedbackFollowups,
+  processUnreadFeedbackFollowups,
+  unreadFeedbackTemplateKeys,
+} from "../_shared/unread-feedback-followups.ts";
 
 interface ReminderRunRequest {
   dryRun?: boolean;
@@ -27,6 +32,7 @@ interface ReminderRunRequest {
   feedbackLimit?: number;
   feedbackLookbackHours?: number;
   reportShareLimit?: number;
+  unreadFeedbackLimit?: number;
 }
 
 function getSuppliedSecret(request: Request) {
@@ -82,15 +88,17 @@ Deno.serve(async (request) => {
 
   const admin = createAdminClient(env);
   if (payload.dryRun === true) {
-    const [feedback, reminders, shares] = await Promise.all([
+    const [feedback, reminders, shares, unreadFeedback] = await Promise.all([
       loadUnnotifiedNewFeedbackResponses(admin, feedbackLimit, feedbackLookbackHours),
       loadDueReminderSequences(admin, limit),
       loadDueReportShareReminders(admin, reportShareLimit),
+      inspectUnreadFeedbackFollowups(admin),
     ]);
     await loadEmailTemplates(admin, [
       newFeedbackTemplateKey,
       ...reminderTemplateKeys,
       ...reportShareReminderTemplateKeys,
+      ...unreadFeedbackTemplateKeys,
     ]);
     return json({
       ok: true,
@@ -98,6 +106,7 @@ Deno.serve(async (request) => {
       feedbackDue: feedback.length,
       remindersDue: reminders.length,
       reportSharesDue: shares.length,
+      unreadFeedback,
     });
   }
   const unnotifiedFeedbackResponses = await loadUnnotifiedNewFeedbackResponses(
@@ -189,11 +198,26 @@ Deno.serve(async (request) => {
     }
   }
 
+  let unreadFeedback = { processed: 0, sent: 0, skipped: 0, failed: 0 };
+  try {
+    unreadFeedback = await processUnreadFeedbackFollowups(
+      admin,
+      env,
+      typeof payload.unreadFeedbackLimit === "number" ? payload.unreadFeedbackLimit : limit,
+    );
+    if (unreadFeedback.failed > 0) errors.push("Failed to process unread feedback follow-ups.");
+  } catch {
+    errors.push("Unread feedback follow-up worker unavailable.");
+  }
+
   return json(
     {
       ok: errors.length === 0,
       processed:
-        dueReminders.length + dueReportShareReminders.length + unnotifiedFeedbackResponses.length,
+        dueReminders.length +
+        dueReportShareReminders.length +
+        unnotifiedFeedbackResponses.length +
+        unreadFeedback.processed,
       feedbackProcessed: unnotifiedFeedbackResponses.length,
       feedbackSent,
       feedbackSkipped,
@@ -205,6 +229,7 @@ Deno.serve(async (request) => {
       reportShareSent,
       reportShareSkipped,
       reportShareCancelled,
+      unreadFeedback,
       errors,
     },
     errors.length > 0 ? 500 : 200,

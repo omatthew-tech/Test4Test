@@ -1,6 +1,6 @@
 import { ArrowRight, CheckCircle2, Coins } from "lucide-react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
-import { Test4TestMark } from "@test4test/design-system";
+import { useParams, useSearchParams } from "react-router-dom";
+import { Link, Test4TestMark } from "@test4test/design-system";
 import { AppShell, Surface } from "../components/Layout";
 import { useAppState } from "../context/AppStateContext";
 

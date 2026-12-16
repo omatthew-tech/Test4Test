@@ -17,6 +17,8 @@ All workflows use exports from `@test4test/design-system`, semantic tokens, expl
 - Represent eligible tests with canonical rows, badges, and status indicators.
 - Explain the exchange accurately: one approved recording earns one credit; there is no starter credit.
 - Move through explicit preflight, microphone permission, screen-share permission, active capture, finalizing, uploading, retry/recovery, processing, and completion states.
+- Use the same recording setup at every viewport. Check browser capture capabilities when starting screen sharing; do not identify a device or operating system to select a recording flow. Keep saved-video upload available when capture is unsupported.
+- On narrow viewports, the page-local recording overlay can minimize during active capture to a draggable 44px recording-dot target. Tapping restores the controls; arrow keys move the dot and edge-docking controls offer a single-tap alternative. Reflow keeps the dot reachable. Pause, task readiness, and upload restore the full controls; completion exposes submission on the page. This overlay stays within the Test4Test tab, while supported desktop browsers retain the separate picture-in-picture window.
 - Use text and live regions for every state change. Do not rely on color, animation, waveform motion, or progress alone.
 - Before capture, disclose that finalized recordings are retained until owner or account deletion, along with transcript processing, owner review, and safe screen-sharing guidance.
 

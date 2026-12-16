@@ -184,7 +184,6 @@
   background: var(--ds-semantic-color-background-subtle);
 }
 
-.attestation,
 .choiceOption {
   padding: var(--ds-semantic-space-inline-md);
   border: var(--ds-semantic-border-width-default) solid var(--ds-semantic-color-border-default);
@@ -192,7 +191,6 @@
   background: var(--ds-semantic-color-surface-default);
 }
 
-.attestation:has(input:checked),
 .choiceOption:has(input:checked) {
   border-color: var(--ds-semantic-color-action-primary);
   background: var(--ds-semantic-color-action-tint);
@@ -312,7 +310,6 @@ button.taskFinishButton:active:not(:disabled) {
 .page :global(.google-play-session-panel__copy),
 .page :global(.google-play-session-panel__actions),
 .page :global(.recording-test-callout__copy),
-.page :global(.recording-guidance__intro),
 .page :global(.recording-upload-card__copy),
 .page :global(.recording-phase-card__copy),
 .page :global(.recording-phase-card__instruction),
@@ -453,6 +450,79 @@ button.taskFinishButton:active:not(:disabled) {
   .page :global(.test-session__header h1) {
     font-size: var(--ds-semantic-typography-heading-page-desktop-size);
     line-height: var(--ds-semantic-typography-heading-page-desktop-line-height);
+  }
+}
+
+.recorderOverlay,
+.recorderDot {
+  position: fixed;
+  z-index: 30;
+  right: max(var(--ds-semantic-space-inline-md), env(safe-area-inset-right));
+  bottom: max(var(--ds-semantic-space-stack-md), env(safe-area-inset-bottom));
+  box-shadow: var(--ds-semantic-shadow-overlay);
+}
+
+.recorderOverlay {
+  width: min(
+    var(--ds-semantic-size-viewport-minimum),
+    calc(100% - var(--ds-semantic-space-inline-xl))
+  );
+  overflow: hidden;
+  border: var(--ds-semantic-border-width-default) solid var(--ds-semantic-color-border-default);
+  border-radius: var(--ds-semantic-radius-panel);
+  background: var(--ds-semantic-color-surface-default);
+}
+
+.recorderOverlay[hidden] {
+  display: none;
+}
+
+.recorderToolbar {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--ds-semantic-space-inline-sm);
+  padding: var(--ds-semantic-space-inline-sm) var(--ds-semantic-space-inline-lg) 0;
+}
+
+.recorderFrame {
+  display: block;
+  width: 100%;
+  max-height: calc(
+    var(--ds-semantic-size-overlay-viewport-dynamic-height) -
+      var(--ds-semantic-size-control-target) - var(--ds-semantic-space-stack-md)
+  );
+  border: 0;
+}
+
+.recorderDot {
+  width: var(--ds-semantic-size-control-target);
+  height: var(--ds-semantic-size-control-target);
+  border-radius: var(--ds-semantic-radius-pill);
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.recorderDot:active {
+  cursor: grabbing;
+}
+
+.recorderDotIndicator {
+  width: var(--ds-semantic-space-inline-md);
+  height: var(--ds-semantic-space-inline-md);
+  border-radius: var(--ds-semantic-radius-pill);
+  background: var(--ds-semantic-color-status-danger);
+}
+
+.recorderDockLeft {
+  right: auto;
+  left: max(var(--ds-semantic-space-inline-md), env(safe-area-inset-left));
+}
+
+@media (forced-colors: active) {
+  .recorderDotIndicator {
+    background: Highlight;
+    forced-color-adjust: none;
   }
 }
 

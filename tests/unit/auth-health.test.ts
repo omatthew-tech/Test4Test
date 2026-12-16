@@ -24,13 +24,14 @@ function healthyFetch() {
 it("checks the real auth service and CORS without sending codes or exposing keys", async () => {
   const fetcher = healthyFetch();
   const results = await checkAuthHealth(config, fetcher);
-  expect(results).toHaveLength(4);
+  expect(results).toHaveLength(5);
   expect(results.every((result) => result.ok)).toBe(true);
   expect(fetcher.mock.calls.map((call) => call[1]?.method)).toEqual([
     "GET",
     "GET",
     "OPTIONS",
     "GET",
+    "OPTIONS",
   ]);
   expect(String(fetcher.mock.calls[3][0])).toBe(
     "https://auth.example.test/rest/v1/submissions?select=id&limit=0",
@@ -108,4 +109,40 @@ it("rejects server-only credentials before any request", async () => {
     "never a secret",
   );
   expect(fetcher).not.toHaveBeenCalled();
+});
+
+it("fails when email login works but new account registration is disabled", async () => {
+  const healthy = healthyFetch();
+  const fetcher = vi.fn<typeof fetch>(async (input, init) =>
+    new URL(String(input)).pathname === "/auth/v1/settings"
+      ? new Response(JSON.stringify({ external: { email: true }, disable_signup: true }), {
+          headers: { "access-control-allow-origin": "*" },
+        })
+      : healthy(input, init),
+  );
+  expect((await checkAuthHealth(config, fetcher))[1]).toMatchObject({
+    ok: false,
+    error: "New account registration is disabled",
+  });
+});
+
+it("detects a guest analytics CORS failure without recording a visit", async () => {
+  const healthy = healthyFetch();
+  const fetcher = vi.fn<typeof fetch>(async (input, init) =>
+    new URL(String(input)).pathname.startsWith("/functions/")
+      ? new Response("ok", {
+          headers: {
+            "access-control-allow-origin": "*",
+            "access-control-allow-methods": "POST,OPTIONS",
+            "access-control-allow-headers": "content-type",
+          },
+        })
+      : healthy(input, init),
+  );
+  expect((await checkAuthHealth(config, fetcher))[4]).toMatchObject({
+    name: "Guest analytics preflight",
+    ok: false,
+    error: "CORS is missing apikey",
+  });
+  expect(fetcher.mock.calls.every(([, init]) => init?.method !== "POST")).toBe(true);
 });

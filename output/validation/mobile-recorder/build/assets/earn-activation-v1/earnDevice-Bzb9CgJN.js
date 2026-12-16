@@ -1,0 +1,1 @@
+function e(e=typeof navigator>`u`?void 0:navigator){if(!e)return!1;let t=e.userAgent,n=e.userAgentData?.platform||e.platform,r=`${n} ${t}`;return e.userAgentData?.mobile===!0||/android|iphone|ipad|ipod|ios|mobile|tablet|kindle|silk/i.test(r)||/mac/i.test(n)&&e.maxTouchPoints>1?!1:/windows|win32|win64|mac|linux|cros|chrome os/i.test(r)}export{e as t};

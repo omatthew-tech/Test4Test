@@ -1,5 +1,117 @@
 # Authentication availability and recurring incidents
 
+## November 9, 2026 signup and performance investigation (EST)
+
+**Status: application repairs are local and tested; the recurring backend outage is not
+permanently resolved.** No production restart, deployment, schema change, billing
+change, customer email, or support submission was performed. The user did not
+supply the exact error text, so the investigation used current production logs
+and repeatable checks rather than assuming which message they saw.
+
+### Confirmed failures and their implications
+
+Supabase project `lteimepkxuiupbcsbcpz` recorded these failures on November 9:
+
+| UTC time | Endpoint | Evidence |
+| --- | --- | --- |
+| 20:31:32 (15:31:32 EST) | `/otp` | HTTP 504, `request_timeout`, 10.36 seconds; fetching the hosted magic-link email template also exceeded its deadline. |
+| 20:32:02 | `/otp` | Two HTTP 500 responses after 12.75 and 12.97 seconds: `error finding user: context canceled`. |
+| 20:33:01 | `/user` | HTTP 504 after 10.56 seconds: `unable to fetch records: timeout: context deadline exceeded`. |
+| 20:43:10 | `/otp` | HTTP 422, `otp_disabled`, `Signups not allowed for otp`. The application disables account creation for sign-in requests; this is separate from the timeout incident. |
+
+The database logged a Realtime query taking 15.14 seconds near 20:31:55.
+Gateway logs also contained HTTP 500 responses for the Earn listing and visibility
+summary. These observations establish server-side failures affecting authentication
+and data access. They do not identify a specific application query, disk limit,
+or host process as the underlying cause. No SMTP-delivery diagnosis is implied by
+the template-fetch timeout.
+
+At 20:45:29 UTC the database reported 26 connections, two active connections,
+zero lock waiters, zero I/O waiters, and a database start time of October 7 at
+03:03:39 UTC. This snapshot describes recovery, not the earlier stall. The project
+metadata label `ACTIVE_HEALTHY` alone is insufficient evidence of availability.
+
+The public Auth settings confirmed email login enabled and `disable_signup: false`.
+The 422 error must not be treated as proof that registration is globally disabled.
+The sign-in recovery message now directs new visitors to the existing Sign up
+link, while preserving `shouldCreateUser: false` and all registration behavior.
+
+### Tracking defect and signup trend
+
+Guest events used `navigator.sendBeacon` with an `application/json` body.
+That path cannot include the API key and uses credentialed CORS. The deployed
+analytics endpoint returns `Access-Control-Allow-Origin: *` without credential
+permission, so that browser request is incompatible with the endpoint. Authenticated
+events already used fetch, which explains why signed-in activity can appear while
+guest signup steps are missing. See the [Beacon specification](https://w3c.github.io/beacon/#sendbeacon-method)
+and [fetch keepalive guidance](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/sendBeacon).
+
+The repair uses fetch for both paths, preserves the API key and optional user
+token, explicitly omits cookies, and retains `keepalive: true`. It preserves
+session deduplication and keeps telemetry failures out of product workflows.
+It does not repair Supabase database or Auth availability, or recover missing
+historical analytics.
+
+Auth-user counts confirm fewer registrations: 12 in the week of September 21
+and four in the week of November 2. The last four completed weeks had 3, 7, 4,
+and 4 registrations respectively. All were email-confirmed in the current snapshot.
+These are surviving auth-user records, not a complete acquisition funnel. Missing
+guest events prevent a reliable traffic-to-signup conversion calculation and do
+not establish what fraction of the decline the outages caused.
+
+### Checks and local repairs
+
+- Live HTTP checks returned 200 for `/`, `/sign-in`, `/submit`,
+  `/get-paid-to-test`, and `/get-paid-to-test/signup`. Observed HTML response times
+  were approximately 33–236 ms. These are single-location HTTP measurements,
+  not mobile-network rendering or Core Web Vitals measurements.
+- At 20:42:32 UTC, Auth health was 219 ms, provider settings 247 ms, OTP
+  preflight 109 ms, and the database readiness probe 1,122 ms.
+- At 20:49:32 UTC, all five enhanced checks passed, but database readiness took
+  3,996 ms. Subsequent three read-only samples took 195–628 ms for readiness
+  and 163–642 ms for the homepage count. The variation warrants investigation.
+- `npm run auth:check` now also detects disabled account registration and tests
+  the guest analytics preflight. It does not send a code or create any record.
+- The initial startup asset-budget check passed: approximately 282.7 kB of
+  JavaScript (88.8 kB compressed) and 68.6 kB of CSS (10.4 kB compressed).
+- The production build and all 17 production browser tests passed. The suite exercises
+  five public entry pages at 390 × 844 and 1440 × 900, checks guest telemetry
+  headers, checks sign-in error recovery, preserves blog hydration checks, and
+  ensures missing JavaScript files remain 404s. Backend responses are simulated;
+  these checks do not establish real email delivery or completed registration.
+- The local production test server now supports SPA route fallback, matching
+  the live hosting setup without hiding missing asset files.
+- All 51 focused auth, recovery, analytics, and health-check unit tests passed.
+  The initial full unit run had 873 passes, one skip, and one unrelated failure:
+  `earn-visibility.test.tsx` expects `Loading Rank`, while the existing local
+  Earn implementation displays `Rank ...`.
+- Changed-file formatting, linting, and application type checks passed. The
+  fast validation gate is blocked by the pre-existing expired exception
+  `supabase-transactional-email-functions`. Its expiration was not extended.
+  This work is **not Release-validated**; Fast-checked status remains blocked
+  until that existing exception is resolved through its owner.
+- Native browser inspection ended because the computer-use tool could not
+  reliably identify Chrome's current URL. No browser-policy bypass was attempted.
+
+### Remaining recovery and release work
+
+1. Ask Supabase support to correlate project `lteimepkxuiupbcsbcpz` over
+   **2026-11-09 20:25–20:36 UTC**, especially 20:31–20:33, with host CPU/memory,
+   disk-I/O budget and latency, Auth database pool waits, network stalls, and
+   hosted email-template fetches. Include the three timeout/error examples above
+   and the October 6–7 incident below. Request an identified cause and corrective
+   action rather than another temporary restart. This report contains no
+   customer addresses, codes, or credentials and has not been sent.
+2. Resolve the existing release-validation blockers, then release only the
+   intended repairs. The checkout contains substantial unrelated unfinished work;
+   do not deploy the entire current working tree as an incident hotfix.
+3. After deployment, verify guest event receipt and complete a real email-code
+   signup using a designated test inbox. The current read-only checks and mocked
+   browser tests do not replace that end-to-end verification.
+4. Validate the provider's corrective action over the previous recurrence window.
+   A single passing probe, restart, or frontend repair does not establish a
+   permanent fix. No recurring monitor was installed by this investigation.
+
 ## October 6 late-evening outage (EDT)
 
 At 22:48 EDT (02:48 UTC October 7), the public homepage rendered in a fresh

@@ -1,0 +1,56 @@
+.indicator {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ds-semantic-space-stack-md);
+  padding: var(--ds-semantic-space-stack-xl) var(--ds-semantic-space-gutter-small);
+  text-align: center;
+  color: var(--ds-semantic-color-text-secondary);
+}
+
+.page {
+  min-block-size: var(--ds-semantic-size-viewport-fallback-height);
+  min-block-size: var(--ds-semantic-size-viewport-full-height);
+  background: var(--ds-semantic-color-background-canvas);
+}
+
+.mark {
+  inline-size: calc(var(--ds-semantic-size-icon-large) * 2);
+  block-size: calc(var(--ds-semantic-size-icon-large) * 2);
+  flex: none;
+  color: var(--ds-semantic-color-action-primary);
+}
+
+.page .mark {
+  inline-size: calc(var(--ds-semantic-size-icon-large) * 3);
+  block-size: calc(var(--ds-semantic-size-icon-large) * 3);
+}
+
+.copy {
+  display: grid;
+  gap: var(--ds-semantic-space-stack-sm);
+  max-inline-size: var(--ds-semantic-size-content-prose);
+  overflow-wrap: anywhere;
+}
+
+.label,
+.description {
+  margin: var(--ds-semantic-space-zero);
+}
+
+.label {
+  font-size: var(--ds-semantic-typography-body-size);
+  line-height: var(--ds-semantic-typography-body-line-height);
+}
+
+.description {
+  font-size: var(--ds-semantic-typography-interface-size);
+  line-height: var(--ds-semantic-typography-interface-line-height);
+}
+
+@media (forced-colors: active) {
+  .mark {
+    color: CanvasText;
+  }
+}

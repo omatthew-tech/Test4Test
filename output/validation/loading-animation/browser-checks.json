@@ -1,0 +1,66 @@
+[
+  {
+    "name": "startup",
+    "width": 390,
+    "accessibilityViolations": 0,
+    "horizontalOverflow": false
+  },
+  {
+    "name": "route",
+    "width": 390,
+    "accessibilityViolations": 0,
+    "horizontalOverflow": false
+  },
+  {
+    "name": "route-completes",
+    "width": 390,
+    "loaderRemoved": true
+  },
+  {
+    "name": "recording",
+    "width": 390,
+    "accessibilityViolations": 0,
+    "horizontalOverflow": false
+  },
+  {
+    "name": "recording-error-recovery",
+    "width": 390,
+    "loaderRemoved": true,
+    "retryAvailable": true
+  },
+  {
+    "name": "startup",
+    "width": 1440,
+    "accessibilityViolations": 0,
+    "horizontalOverflow": false
+  },
+  {
+    "name": "route",
+    "width": 1440,
+    "accessibilityViolations": 0,
+    "horizontalOverflow": false
+  },
+  {
+    "name": "route-completes",
+    "width": 1440,
+    "loaderRemoved": true
+  },
+  {
+    "name": "recording",
+    "width": 1440,
+    "accessibilityViolations": 0,
+    "horizontalOverflow": false
+  },
+  {
+    "name": "recording-error-recovery",
+    "width": 1440,
+    "loaderRemoved": true,
+    "retryAvailable": true
+  },
+  {
+    "name": "motion",
+    "arrowsMove": true,
+    "logoRotation": false,
+    "reducedMotionStops": true
+  }
+]

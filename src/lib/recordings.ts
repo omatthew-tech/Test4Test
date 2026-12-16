@@ -22,17 +22,6 @@ export const RECORDING_ACCEPT_ATTRIBUTE = ".mp4,.mov,.webm,video/mp4,video/quick
 export type RecordingTestPhase =
   "preflight" | "recording_live" | "uploading_recording" | "return_and_submit";
 
-export type RecordingExperienceMode = "native-desktop" | "manual-upload";
-export type MobileOperatingSystem = "ios" | "android" | "unknown";
-
-export interface RecordingExperience {
-  mode: RecordingExperienceMode;
-  reason: string;
-  isMobile: boolean;
-  mobileOs: MobileOperatingSystem;
-  isChromiumDesktop: boolean;
-}
-
 export interface RecordingTestSessionState {
   feedbackSource?: NewFeedbackSource;
   submissionId: string;
@@ -91,17 +80,6 @@ interface MultipartUploadCacheEntry {
 interface SignedUploadResponse {
   headers: {
     get: (name: string) => string | null;
-  };
-}
-
-interface NavigatorWithUserAgentData extends Navigator {
-  userAgentData?: {
-    mobile?: boolean;
-    platform?: string;
-    brands?: Array<{
-      brand?: string;
-      version?: string;
-    }>;
   };
 }
 
@@ -199,126 +177,6 @@ export function clearRecordingTestSession(submissionId: string) {
   }
 
   window.sessionStorage.removeItem(buildRecordingSessionStorageKey(submissionId));
-}
-
-function isProbablyMobileNavigator(navigatorRef: NavigatorWithUserAgentData) {
-  if (typeof navigatorRef.userAgentData?.mobile === "boolean") {
-    return navigatorRef.userAgentData.mobile;
-  }
-
-  return /android|iphone|ipad|ipod|mobile/i.test(navigatorRef.userAgent);
-}
-
-function detectMobileOperatingSystem(
-  navigatorRef: NavigatorWithUserAgentData,
-): MobileOperatingSystem {
-  const userAgent = navigatorRef.userAgent.toLowerCase();
-  const platform =
-    navigatorRef.userAgentData?.platform?.toLowerCase() ?? navigatorRef.platform.toLowerCase();
-
-  if (platform.includes("android") || userAgent.includes("android")) {
-    return "android";
-  }
-
-  if (
-    platform.includes("ios") ||
-    /iphone|ipad|ipod/.test(userAgent) ||
-    /iphone|ipad|ipod/.test(platform) ||
-    (platform.includes("mac") && navigatorRef.maxTouchPoints > 1)
-  ) {
-    return "ios";
-  }
-
-  return "unknown";
-}
-
-function isChromiumDesktopNavigator(navigatorRef: NavigatorWithUserAgentData) {
-  const brandNames =
-    navigatorRef.userAgentData?.brands?.map((brand) => brand.brand?.toLowerCase() ?? "") ?? [];
-  const userAgent = navigatorRef.userAgent;
-  const hasChromiumBrand = brandNames.some(
-    (brand) =>
-      brand.includes("google chrome") ||
-      brand.includes("chromium") ||
-      brand.includes("microsoft edge"),
-  );
-  const hasChromeUserAgent = /chrome\//i.test(userAgent) || /edg\//i.test(userAgent);
-  const isOpera = /opr\//i.test(userAgent) || brandNames.some((brand) => brand.includes("opera"));
-  const isFirefox =
-    /firefox\//i.test(userAgent) || brandNames.some((brand) => brand.includes("firefox"));
-  const isSafariOnly =
-    /safari\//i.test(userAgent) &&
-    !/chrome\//i.test(userAgent) &&
-    !/chromium/i.test(userAgent) &&
-    !/edg\//i.test(userAgent);
-
-  return !isOpera && !isFirefox && !isSafariOnly && (hasChromiumBrand || hasChromeUserAgent);
-}
-
-export function resolveRecordingExperience(
-  productType: ProductType | null | undefined,
-): RecordingExperience {
-  if (typeof window === "undefined" || typeof navigator === "undefined") {
-    return {
-      mode: "manual-upload",
-      reason: "Native browser recording works on desktop Chrome and Edge for website tests.",
-      isMobile: false,
-      mobileOs: "unknown",
-      isChromiumDesktop: false,
-    };
-  }
-
-  const navigatorRef = navigator as NavigatorWithUserAgentData;
-  const isMobile = isProbablyMobileNavigator(navigatorRef);
-  const mobileOs = isMobile ? detectMobileOperatingSystem(navigatorRef) : "unknown";
-  const isChromiumDesktop = isChromiumDesktopNavigator(navigatorRef);
-  const hasNativeCaptureApis =
-    window.isSecureContext &&
-    typeof navigator.mediaDevices?.getDisplayMedia === "function" &&
-    typeof navigator.mediaDevices?.getUserMedia === "function" &&
-    typeof MediaRecorder !== "undefined";
-
-  if (productType === "ios" || productType === "android") {
-    return {
-      mode: "manual-upload",
-      reason:
-        "This test targets a phone app, so keep using your device recorder and upload afterward.",
-      isMobile,
-      mobileOs,
-      isChromiumDesktop,
-    };
-  }
-
-  if (!hasNativeCaptureApis) {
-    return {
-      mode: "manual-upload",
-      reason: "Native browser recording works on desktop Chrome and Edge for website tests.",
-      isMobile,
-      mobileOs,
-      isChromiumDesktop,
-    };
-  }
-
-  if (productType === "website" && !isMobile && isChromiumDesktop) {
-    return {
-      mode: "native-desktop",
-      reason:
-        "Chrome or Edge will open the browser's built-in share picker so you can record and upload automatically.",
-      isMobile,
-      mobileOs,
-      isChromiumDesktop,
-    };
-  }
-
-  return {
-    mode: "manual-upload",
-    reason: isMobile
-      ? "Native browser recording is desktop-only right now, so keep using your device recorder and upload afterward."
-      : "Native browser recording works on desktop Chrome and Edge for website tests.",
-    isMobile,
-    mobileOs,
-    isChromiumDesktop,
-  };
 }
 
 function fileHasAcceptedExtension(fileName: string) {

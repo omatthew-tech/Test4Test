@@ -134,6 +134,7 @@
   border-radius: var(--ds-semantic-radius-control);
   background: var(--ds-semantic-color-surface-default);
   color: var(--ds-semantic-color-text-primary);
+  font-size: var(--ds-semantic-typography-interface-size);
   font-weight: var(--ds-semantic-typography-weight-semibold);
   line-height: var(--ds-semantic-typography-interface-line-height);
   text-decoration: none;
@@ -174,6 +175,14 @@
 .application [class~="button--primary"]:hover:not(:disabled) {
   border-color: var(--ds-semantic-color-action-primary-hover);
   background: var(--ds-semantic-color-action-primary-hover);
+  color: var(--ds-semantic-color-text-inverse);
+}
+
+.application :is([class~="button--danger"], [class~="profile-delete-button"]):hover:not(:disabled),
+.application
+  :is([class~="button--danger"], [class~="profile-delete-button"]):active:not(:disabled) {
+  border-color: var(--ds-semantic-color-status-danger-hover);
+  background: var(--ds-semantic-color-status-danger-hover);
   color: var(--ds-semantic-color-text-inverse);
 }
 
@@ -254,29 +263,6 @@
 .application :is([class~="field"], [class~="recording-preview-field"]) > span {
   color: var(--ds-semantic-color-text-primary);
   font-weight: var(--ds-semantic-typography-weight-medium);
-}
-
-.application :is(input, textarea, select):not([type="checkbox"], [type="radio"]) {
-  width: 100%;
-  min-height: var(--ds-semantic-size-control-target);
-  border: var(--ds-semantic-border-width-default) solid var(--ds-semantic-color-border-strong);
-  border-radius: var(--ds-semantic-radius-control);
-  background: var(--ds-semantic-color-surface-default);
-  color: var(--ds-semantic-color-text-primary);
-}
-
-.application :is(input, textarea):not([type="checkbox"], [type="radio"], [list]) {
-  padding: var(--ds-semantic-space-inline-sm) var(--ds-semantic-space-inline-md);
-}
-
-.application textarea {
-  min-height: var(--ds-semantic-size-textarea-min);
-  resize: vertical;
-}
-
-.application :is(input, textarea, select):disabled {
-  background: var(--ds-semantic-color-surface-disabled);
-  color: var(--ds-semantic-color-text-disabled);
 }
 
 .application
@@ -410,6 +396,35 @@
   display: grid;
   gap: var(--ds-semantic-space-stack-md);
   justify-items: start;
+  padding: var(--ds-semantic-space-zero);
+  border: none;
+  background: transparent;
+}
+
+.application [class~="empty-state"] :is(h2, h3) {
+  font-size: var(--ds-semantic-typography-heading-small-size);
+  line-height: var(--ds-semantic-typography-heading-small-line-height);
+}
+
+.application [class~="email-card"] {
+  display: grid;
+  align-content: start;
+  gap: var(--ds-semantic-space-stack-md);
+  justify-items: start;
+}
+
+.application [class~="email-card"] > [class~="button-row"] {
+  width: 100%;
+}
+
+.application
+  :is(
+    [class~="credits-hero-panel"],
+    [class~="email-card"],
+    [class~="admin-review-panel"],
+    [class~="admin-report-card"]
+  ) {
+  padding: var(--ds-semantic-space-inset-card-mobile);
 }
 
 .application [class~="callout--warning"] {
@@ -528,12 +543,7 @@
   flex-wrap: wrap;
 }
 
-.application
-  :is(
-    [class~="earn-visibility"],
-    [class~="earn-platform-summary"],
-    [class~="profile-payment-fields"]
-  ) {
+.application :is([class~="earn-visibility"], [class~="earn-platform-summary"]) {
   display: grid;
   gap: var(--ds-semantic-space-stack-md);
   padding: var(--ds-semantic-space-stack-lg);
@@ -836,7 +846,6 @@
 
 .application
   :is(
-    [class~="recording-guidance__steps"],
     [class~="recording-quickstart"],
     [class~="recording-phase-stack"],
     [class~="test-session__questions"],
@@ -853,13 +862,6 @@
   padding: var(--ds-semantic-space-stack-md);
   border-inline-start: var(--ds-semantic-border-width-focus) solid
     var(--ds-semantic-color-border-accent);
-}
-
-.application [class~="screen-recording-illustration"] {
-  padding: var(--ds-semantic-space-stack-xl);
-  border: var(--ds-semantic-border-width-default) solid var(--ds-semantic-color-border-default);
-  border-radius: var(--ds-semantic-radius-surface);
-  background: var(--ds-semantic-color-background-subtle);
 }
 
 .application [class~="tester-hero"] {
@@ -2098,87 +2100,6 @@
   gap: var(--ds-semantic-space-stack-lg);
 }
 
-.application [class~="screen-recording-illustration__phone"] {
-  fill: var(--ds-semantic-color-border-subtle);
-}
-
-.application [class~="screen-recording-illustration__panel"] {
-  stroke: var(--ds-semantic-color-border-strong);
-  stroke-width: var(--ds-semantic-border-width-focus);
-}
-
-.application
-  :is(
-    [class~="screen-recording-illustration__ios-tile"],
-    [class~="screen-recording-illustration__ios-slider"],
-    [class~="screen-recording-illustration__small-tile"],
-    [class~="screen-recording-illustration__android-brightness"],
-    [class~="screen-recording-illustration__android-tile"]
-  ) {
-  fill: var(--ds-semantic-color-surface-default);
-}
-
-.application [class~="screen-recording-illustration__ios-toggle"] {
-  fill: var(--ds-semantic-color-surface-switch);
-}
-
-.application [class~="screen-recording-illustration__ios-toggle--active"],
-.application [class~="screen-recording-illustration__ios-slider-fill"] {
-  fill: var(--ds-semantic-color-action-primary);
-}
-
-.application [class~="screen-recording-illustration__wifi"],
-.application [class~="screen-recording-illustration__record-ring"] {
-  fill: none;
-  stroke: var(--ds-semantic-color-text-inverse);
-  stroke-linecap: round;
-  stroke-width: calc(var(--ds-semantic-border-width-focus) * 2);
-}
-
-.application [class~="screen-recording-illustration__record-target"] {
-  fill: var(--ds-semantic-color-surface-switch);
-  stroke: var(--ds-semantic-color-border-strong);
-  stroke-width: var(--ds-semantic-border-width-focus);
-}
-
-.application
-  :is(
-    [class~="screen-recording-illustration__record-dot"],
-    [class~="screen-recording-illustration__android-brightness-fill"]
-  ) {
-  fill: var(--ds-semantic-color-action-primary);
-}
-
-.application
-  :is(
-    [class~="screen-recording-illustration__arrow"],
-    [class~="screen-recording-illustration__arrow-head"]
-  ) {
-  fill: none;
-  stroke: var(--ds-semantic-color-action-primary);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: calc(
-    var(--ds-semantic-border-width-focus) * 2 + var(--ds-semantic-border-width-default)
-  );
-}
-
-.application
-  :is(
-    [class~="screen-recording-illustration__android-time"],
-    [class~="screen-recording-illustration__android-label"]
-  ) {
-  fill: var(--ds-semantic-color-text-primary);
-  font-size: var(--ds-semantic-typography-interface-size);
-  font-weight: var(--ds-semantic-typography-weight-semibold);
-}
-
-.application [class~="screen-recording-illustration__android-tile--active"] {
-  fill: var(--ds-semantic-color-action-tint);
-  stroke: var(--ds-semantic-color-action-primary);
-  stroke-width: var(--ds-semantic-border-width-focus);
-}
-
 .application [class~="google-play-session-panel__notice"] {
   color: var(--ds-semantic-color-status-warning);
   text-align: end;
@@ -2202,31 +2123,6 @@
 
 .application [class~="recording-quickstart__step--pending"] [class~="recording-quickstart__title"] {
   color: var(--ds-semantic-color-text-disabled);
-}
-
-.application [class~="recording-guide-link"] {
-  color: var(--ds-semantic-color-text-link);
-  font-weight: var(--ds-semantic-typography-weight-semibold);
-  text-decoration: underline;
-  text-decoration-thickness: var(--ds-semantic-border-width-focus);
-  text-underline-offset: var(--ds-semantic-space-inline-xs);
-}
-
-.application [class~="recording-attestation"] {
-  width: 100%;
-  padding: var(--ds-semantic-space-stack-md) var(--ds-semantic-space-stack-lg);
-  border: var(--ds-semantic-border-width-default) solid var(--ds-semantic-color-border-accent);
-  border-radius: var(--ds-semantic-radius-surface);
-  background: var(--ds-semantic-color-action-tint);
-}
-
-.application [class~="recording-attestation__recording-dot"] {
-  display: inline-block;
-  width: var(--ds-semantic-space-inline-sm);
-  height: var(--ds-semantic-space-inline-sm);
-  margin-inline: var(--ds-semantic-space-inline-xs);
-  border-radius: var(--ds-semantic-radius-pill);
-  background: var(--ds-semantic-color-status-danger);
 }
 
 .application [class~="recording-recovery-upload__summary"] {
@@ -2525,5 +2421,37 @@
     ) {
     border-color: CanvasText;
     forced-color-adjust: auto;
+  }
+}
+
+/* AppShell owns page gutters; these route compositions must not add another set. */
+.application
+  :is(
+    [class~="admin-page"],
+    [class~="credits-page"],
+    [class~="profile-page"],
+    [class~="submissions-page"]
+  ) {
+  padding: var(--ds-semantic-space-zero);
+}
+
+.application :is([class~="profile-page--settings"], [class~="submissions-page"]) {
+  max-width: var(--ds-semantic-size-content-data);
+  margin-inline: auto;
+}
+
+.application [class~="profile-danger-stack"] > button {
+  justify-self: start;
+}
+
+@media (min-width: 768px) {
+  .application
+    :is(
+      [class~="credits-hero-panel"],
+      [class~="email-card"],
+      [class~="admin-review-panel"],
+      [class~="admin-report-card"]
+    ) {
+    padding: var(--ds-semantic-space-inset-card-desktop);
   }
 }

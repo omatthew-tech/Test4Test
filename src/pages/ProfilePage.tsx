@@ -1,14 +1,7 @@
 ﻿import { useEffect, useState } from "react";
 import { AlertTriangle, ArrowRight, Mail, PencilLine, Trash2, UserRound } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
-import {
-  Alert,
-  Button,
-  Stack,
-  Surface as DesignSurface,
-  useModalFocus,
-} from "@test4test/design-system";
-import { useEmailLinkRevocation } from "../lib/useEmailLinkRevocation";
+import { useNavigate } from "react-router-dom";
+import { Button, Link, TextField, useModalFocus } from "@test4test/design-system";
 import { AppShell, Surface } from "../components/Layout";
 import { useAppState } from "../context/AppStateContext";
 import { TesterProfileSettings } from "./TesterProfileSettings";
@@ -49,7 +42,6 @@ function createPaymentDraft(
 }
 
 export function ProfilePage() {
-  const emailLinks = useEmailLinkRevocation();
   const navigate = useNavigate();
   const { currentUser, changeEmail, updatePaymentMethods, deleteAccount } = useAppState();
 
@@ -154,26 +146,6 @@ export function ProfilePage() {
       <h1 className="ds-sr-only">Profile</h1>
       <div className="page-stack profile-page profile-page--settings">
         <div className="profile-settings-shell">
-          <DesignSurface>
-            <Stack>
-              <h2>Email sign-in links</h2>
-              <p>
-                Anyone with one of your email sign-in links can access your account. Invalidate
-                existing links to stop future use. This keeps current sessions signed in.
-              </p>
-              <Button
-                variant="secondary"
-                loading={emailLinks.busy}
-                loadingLabel="Invalidating links"
-                onClick={() => void emailLinks.revoke()}
-              >
-                Invalidate existing email sign-in links
-              </Button>
-              {emailLinks.message ? (
-                <Alert tone={emailLinks.failed ? "danger" : "success"}>{emailLinks.message}</Alert>
-              ) : null}
-            </Stack>
-          </DesignSurface>
           <Surface className="profile-panel profile-panel--account">
             <div className="profile-account-stack">
               <div className="profile-account-row">
@@ -188,42 +160,35 @@ export function ProfilePage() {
 
                 <div className="profile-account-actions">
                   {!isEditingEmail ? (
-                    <button
-                      type="button"
-                      className="button button--secondary button--small profile-action-button"
-                      onClick={startEmailEdit}
-                    >
+                    <Button type="button" variant="secondary" onClick={startEmailEdit}>
                       <PencilLine size={16} />
                       Change email
-                    </button>
+                    </Button>
                   ) : null}
                 </div>
               </div>
 
               {isEditingEmail ? (
                 <div className="profile-inline-form">
-                  <label className="field">
-                    <span>New email address</span>
-                    <input
-                      type="email"
-                      value={nextEmail}
-                      onChange={(event) => setNextEmail(event.target.value)}
-                      placeholder="you@example.com"
-                      autoComplete="email"
-                    />
-                  </label>
+                  <TextField
+                    label="New email address"
+                    type="email"
+                    value={nextEmail}
+                    onChange={(event) => setNextEmail(event.target.value)}
+                    placeholder="you@example.com"
+                    autoComplete="email"
+                  />
                   <div className="inline-actions profile-inline-actions">
-                    <button
+                    <Button
                       type="button"
-                      className="button button--primary"
                       onClick={() => void handleChangeEmail()}
                       disabled={isSavingEmail || !nextEmail.trim()}
                     >
                       {isSavingEmail ? "Saving..." : "Send change email link"}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
-                      className="button button--ghost"
+                      variant="quiet"
                       onClick={() => {
                         setIsEditingEmail(false);
                         setEmailMessage("");
@@ -231,7 +196,7 @@ export function ProfilePage() {
                       disabled={isSavingEmail}
                     >
                       Cancel
-                    </button>
+                    </Button>
                   </div>
                 </div>
               ) : null}
@@ -259,24 +224,23 @@ export function ProfilePage() {
               >
                 <div className="profile-payment-fields">
                   {paymentMethodConfigs.map(({ key, label, placeholder }) => (
-                    <label className="field" key={key}>
-                      <span>{label}</span>
-                      <input
-                        type="text"
-                        value={paymentDraft[key]}
-                        onChange={(event) =>
-                          setPaymentDraft((current) => ({
-                            ...current,
-                            [key]: event.target.value,
-                          }))
-                        }
-                        placeholder={placeholder}
-                        autoComplete="off"
-                        autoCapitalize="none"
-                        spellCheck={false}
-                        disabled={isSavingPayments}
-                      />
-                    </label>
+                    <TextField
+                      key={key}
+                      label={label}
+                      type="text"
+                      value={paymentDraft[key]}
+                      onChange={(event) =>
+                        setPaymentDraft((current) => ({
+                          ...current,
+                          [key]: event.target.value,
+                        }))
+                      }
+                      placeholder={placeholder}
+                      autoComplete="off"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      disabled={isSavingPayments}
+                    />
                   ))}
                 </div>
                 {isSavingPayments ? (
@@ -286,16 +250,16 @@ export function ProfilePage() {
                   </div>
                 ) : null}
                 <div className="inline-actions profile-inline-actions profile-inline-actions--payments">
-                  <button
+                  <Button
                     type="submit"
-                    className="button button--primary profile-payments-save"
+                    className="profile-payments-save"
                     disabled={isSavingPayments}
                   >
                     {isSavingPayments ? (
                       <span className="button__spinner" aria-hidden="true" />
                     ) : null}
                     {isSavingPayments ? "Saving payment methods..." : "Save payment methods"}
-                  </button>
+                  </Button>
                 </div>
               </form>
 
@@ -310,9 +274,9 @@ export function ProfilePage() {
               <h2>Delete account</h2>
             </div>
             <div className="profile-danger-stack">
-              <button
+              <Button
                 type="button"
-                className="button button--secondary profile-delete-button"
+                variant="danger"
                 onClick={() => {
                   setDeleteMessage("");
                   setShowDeleteConfirm(true);
@@ -320,7 +284,7 @@ export function ProfilePage() {
               >
                 <Trash2 size={16} />
                 Delete account
-              </button>
+              </Button>
             </div>
           </Surface>
         </div>
@@ -352,23 +316,23 @@ export function ProfilePage() {
                 </div>
               </div>
               <div className="inline-actions profile-inline-actions profile-inline-actions--danger">
-                <button
+                <Button
                   type="button"
-                  className="button button--ghost"
+                  variant="quiet"
                   onClick={() => setShowDeleteConfirm(false)}
                   disabled={isDeletingAccount}
                 >
                   Cancel
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
-                  className="button button--primary profile-delete-confirm"
+                  variant="danger"
                   onClick={() => void handleDeleteAccount()}
                   disabled={isDeletingAccount}
                 >
                   <Trash2 size={16} />
                   {isDeletingAccount ? "Deleting account..." : "Yes, delete my account"}
-                </button>
+                </Button>
               </div>
               {deleteMessage ? (
                 <div className="callout callout--warning">{deleteMessage}</div>

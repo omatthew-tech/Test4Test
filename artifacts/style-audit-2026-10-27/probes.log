@@ -1,0 +1,85 @@
+{
+  "fields": {
+    "rootClass": "_application_dgm7y_1",
+    "errorClass": "_inputError_1xm8y_203",
+    "normal": "rgb(125, 136, 144)",
+    "focused": "rgb(125, 136, 144)",
+    "error": "rgb(125, 136, 144)",
+    "canonicalError": "rgb(184, 58, 75)",
+    "canonicalNormal": "rgb(217, 223, 227)",
+    "canonicalFocused": "rgb(0, 123, 174)"
+  },
+  "danger": {
+    "normal": {
+      "bg": "rgb(184, 58, 75)",
+      "color": "rgb(255, 255, 255)"
+    },
+    "hover": {
+      "bg": "rgb(225, 246, 255)",
+      "color": "rgb(36, 42, 49)"
+    }
+  },
+  "progress": {
+    "webkitSelectorSupported": true,
+    "mozSelectorSupported": false,
+    "parsedValueRules": []
+  },
+  "adminOverflow": [
+    {
+      "text": "AdminReview reported tests and restore edited apps.Earn first-test experimentCompare automatic listing with the original first-test requirement.Experiment unava",
+      "classes": "_container_1xm8y_391",
+      "w": 320,
+      "right": 320,
+      "scrollWidth": 374
+    },
+    {
+      "text": "AdminReview reported tests and restore edited apps.Earn first-test experimentCompare automatic listing with the original first-test requirement.Experiment unava",
+      "classes": "_stack_1xm8y_420 _gapXl_1xm8y_455",
+      "w": 288,
+      "right": 304,
+      "scrollWidth": 358
+    },
+    {
+      "text": "Earn first-test experimentCompare automatic listing with the original first-test requirement.Experiment unavailableMissing Supabase configuration. Add VITE_SUPA",
+      "classes": "page-stack admin-page",
+      "w": 288,
+      "right": 304,
+      "scrollWidth": 358
+    },
+    {
+      "text": "Earn first-test experimentCompare automatic listing with the original first-test requirement.Experiment unavailableMissing Supabase configuration. Add VITE_SUPA",
+      "classes": "_surface_1xm8y_1033 _surfaceToneDefault_1xm8y_1038 _surfacePaddingDefault_1xm8y_1059 _panel_28eyc_1",
+      "w": 256,
+      "right": 288,
+      "scrollWidth": 341
+    },
+    {
+      "text": "Earn first-test experimentCompare automatic listing with the original first-test requirement.Experiment unavailableMissing Supabase configuration. Add VITE_SUPA",
+      "classes": "_stack_1xm8y_420 _gapMd_1xm8y_447",
+      "w": 214,
+      "right": 267,
+      "scrollWidth": 321
+    },
+    {
+      "text": "Experiment unavailableMissing Supabase configuration. Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY before using Test4Test.",
+      "classes": "_alert_1xm8y_795 _alertWarning_1xm8y_817",
+      "w": 214,
+      "right": 267,
+      "scrollWidth": 320
+    },
+    {
+      "text": "Experiment unavailableMissing Supabase configuration. Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY before using Test4Test.",
+      "classes": "",
+      "w": 152,
+      "right": 250,
+      "scrollWidth": 276
+    },
+    {
+      "text": "Missing Supabase configuration. Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY before using Test4Test.",
+      "classes": "",
+      "w": 152,
+      "right": 250,
+      "scrollWidth": 276
+    }
+  ]
+}

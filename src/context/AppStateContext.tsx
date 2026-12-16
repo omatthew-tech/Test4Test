@@ -1854,6 +1854,15 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
             });
 
             if (error) {
+              if (
+                intent === "sign_in" &&
+                error.code === "otp_disabled" &&
+                /signups not allowed for otp/i.test(error.message)
+              ) {
+                throw new Error(
+                  "Check your email address, or choose Sign up if you're new to Test4Test.",
+                );
+              }
               throw new Error(getAuthErrorMessage(error));
             }
           }
