@@ -924,7 +924,7 @@
 }
 
 .managedPremiumLabel {
-  color: var(--ds-semantic-color-premium-accent-strong);
+  color: var(--ds-semantic-color-action-primary-strong);
   font-size: var(--ds-semantic-typography-interface-size);
   font-weight: var(--ds-semantic-typography-weight-semibold);
   line-height: var(--ds-semantic-typography-interface-line-height);
@@ -932,7 +932,7 @@
 
 .managedPremiumMark {
   width: var(--ds-semantic-size-icon-large);
-  color: var(--ds-semantic-color-premium-accent);
+  color: var(--ds-semantic-color-action-primary);
 }
 
 .managedRecruitmentCopy h2 {
@@ -944,9 +944,6 @@
 }
 
 .managedRecruitmentCta {
-  --ds-component-button-primary-background-default: var(--ds-semantic-color-premium-accent);
-  --ds-component-button-primary-background-hover: var(--ds-semantic-color-premium-accent-strong);
-
   margin-block-start: var(--ds-semantic-space-stack-sm);
 }
 
@@ -997,7 +994,7 @@
 
 .managedAudience li svg {
   flex: none;
-  color: var(--ds-semantic-color-premium-accent);
+  color: var(--ds-semantic-color-action-primary);
 }
 
 @media (width < 768px) {

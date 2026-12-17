@@ -3,13 +3,6 @@
   "version": "1.0.0",
   "exceptions": [
     {
-      "id": "home-premium-action-color",
-      "owner": "Test4Test",
-      "scope": "The Premium mark, label, checkmarks and Try now button in src/pages/HomePage.module.css.",
-      "rationale": "The champagne panel distinguishes Premium recruitment from the blue free feedback panel. Its action and accents use the existing amber palette through Premium tokens. Keyboard focus and all other primary actions keep the standard Aegean color.",
-      "expires": "2027-06-16"
-    },
-    {
       "id": "unread-feedback-email-template-reuse",
       "owner": "Test4Test Backend",
       "scope": "The two unread feedback follow-up templates cloned by supabase/migrations/20261031234944_unread_feedback_followups.sql.",
