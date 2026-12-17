@@ -529,8 +529,7 @@
 }
 
 .sectionHeading h2,
-.qualityCopy h2,
-.finalCta h2 {
+.qualityCopy h2 {
   font-size: var(--ds-semantic-typography-heading-section-mobile-size);
   line-height: var(--ds-semantic-typography-heading-section-mobile-line-height);
 }
@@ -547,8 +546,7 @@
 .sectionHeading p,
 .qualityCopy p,
 .step p,
-.benefit p,
-.finalCta p {
+.benefit p {
   color: var(--ds-semantic-color-text-secondary);
 }
 
@@ -901,8 +899,7 @@
 }
 
 /* A visible panel edge needs external separation in addition to its inner padding. */
-.managedRecruitment,
-.finalCta {
+.managedRecruitment {
   margin-block-start: var(--ds-semantic-space-inline-2xl);
 }
 
@@ -1061,20 +1058,6 @@
   line-height: var(--ds-semantic-typography-heading-small-line-height);
 }
 
-.finalCta {
-  border-block-start: var(--ds-semantic-border-width-default) solid
-    var(--ds-semantic-color-border-subtle);
-  text-align: center;
-}
-
-.finalCtaContent {
-  align-items: center;
-}
-
-.finalCtaActions {
-  justify-content: center;
-}
-
 .testableProductsContent {
   align-items: center;
 }
@@ -1198,8 +1181,7 @@
     gap: var(--ds-semantic-space-stack-section-large);
   }
 
-  .managedRecruitment,
-  .finalCta {
+  .managedRecruitment {
     margin-block-start: var(--ds-semantic-space-stack-2xl);
   }
 
@@ -1324,8 +1306,7 @@
     align-items: center;
   }
 
-  .managedRecruitment,
-  .finalCta {
+  .managedRecruitment {
     margin-block-start: var(--ds-semantic-space-stack-section);
   }
 
@@ -1349,8 +1330,7 @@
   }
 
   .sectionHeading h2,
-  .qualityCopy h2,
-  .finalCta h2 {
+  .qualityCopy h2 {
     font-size: var(--ds-semantic-typography-heading-section-desktop-size);
     line-height: var(--ds-semantic-typography-heading-section-desktop-line-height);
   }

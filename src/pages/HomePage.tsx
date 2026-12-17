@@ -1397,19 +1397,6 @@ export function HomePage() {
                 </Section>
               </>
             ) : null}
-
-            <Section className={styles.finalCta} aria-labelledby="home-final-cta-title">
-              <Stack className={styles.finalCtaContent} gap="lg">
-                <h2 id="home-final-cta-title">Ready for feedback?</h2>
-                <p>It takes minutes to submit your app. Start seeing real user feedback today!</p>
-                <Cluster className={styles.finalCtaActions}>
-                  <Button size="large" onClick={continueSubmission}>
-                    Get started
-                    <ArrowRight aria-hidden="true" size={20} />
-                  </Button>
-                </Cluster>
-              </Stack>
-            </Section>
           </div>
         </Container>
       </div>
