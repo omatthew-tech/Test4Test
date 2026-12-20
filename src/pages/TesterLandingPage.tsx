@@ -1,30 +1,11 @@
-import { ArrowRight, ClipboardCheck, ShieldCheck, UserPlus } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { ArrowRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button, Card } from "@test4test/design-system";
 import { AppShell } from "../components/Layout";
 import styles from "./TesterLandingPage.module.css";
 
-const paypalSymbolPath = "/images/paypal-symbol.svg";
-
-interface TesterStepProps {
-  children: ReactNode;
-  icon: LucideIcon;
-  number: "1" | "2" | "3";
-}
-
-function TesterStep({ children, icon: Icon, number }: TesterStepProps) {
-  return (
-    <article className={styles.stepCard}>
-      <span className={styles.stepNumber}>{number}</span>
-      <div className={styles.stepIcon} aria-hidden="true">
-        <Icon size={24} />
-      </div>
-      <div className={styles.stepCopy}>{children}</div>
-    </article>
-  );
-}
+const earningsLine =
+  "M6 92 C16 92 20 83 36 83 C51 83 57 87 71 83 S90 68 109 68 C124 68 129 77 151 76 C171 75 181 53 199 53 S220 57 236 54 C254 51 265 35 278 34 S304 45 321 42 C333 40 343 25 360 25 C375 25 385 27 396 19 S407 10 414 8";
 
 export function TesterLandingPage() {
   const navigate = useNavigate();
@@ -34,92 +15,94 @@ export function TesterLandingPage() {
       <div className={styles.page}>
         <section className={styles.hero} aria-labelledby="tester-hero-title">
           <div className={styles.heroCopy}>
-            <h1 id="tester-hero-title">Make over $22/hour testing websites and apps</h1>
-            <Button className={styles.heroCta} onClick={() => navigate("/get-paid-to-test/signup")}>
+            <h1 id="tester-hero-title">
+              Make over <span className={styles.rate}>$22/hour</span>{" "}
+              <span className={styles.activity}>testing websites and apps</span>
+            </h1>
+            <p>Signing up is free and only takes a minute.</p>
+            <Button
+              size="large"
+              className={styles.heroCta}
+              onClick={() => navigate("/get-paid-to-test/signup")}
+            >
               Get started
               <ArrowRight size={20} aria-hidden="true" />
             </Button>
           </div>
 
           <div className={styles.heroVisual}>
-            <div className={styles.visualStack}>
-              <Card
-                as="article"
-                className={styles.earningsCard}
-                aria-label="Example tester earnings"
-              >
-                <div className={styles.earningsHeader}>
-                  <span>Your earnings</span>
+            <img
+              className={styles.photo}
+              src="/images/tester-at-home.webp"
+              alt="A tester wearing headphones uses a laptop at home."
+              width={1536}
+              height={1024}
+              fetchPriority="high"
+            />
+            <Card
+              as="article"
+              raised
+              className={styles.earningsCard}
+              aria-label="Example tester earnings"
+            >
+              <div className={styles.earningsHeader}>
+                <div>
+                  Your earnings
                   <strong>$186.50</strong>
                 </div>
-
-                <figure className={styles.earningsIllustration}>
-                  <svg className={styles.earningsChart} viewBox="0 0 360 120" aria-hidden="true">
-                    <path
-                      className={styles.earningsChartFill}
-                      d="M8 92 C42 70 72 64 96 82 S148 88 178 65 S238 54 268 46 S318 18 352 20 L352 116 L8 116 Z"
-                    />
-                    <path
-                      d="M8 92 C42 70 72 64 96 82 S148 88 178 65 S238 54 268 46 S318 18 352 20"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeLinecap="round"
-                      strokeWidth="4"
-                    />
-                    <circle cx="352" cy="20" r="8" fill="currentColor" />
-                  </svg>
-                  <figcaption>Example earnings illustration</figcaption>
-                </figure>
-
-                <div className={styles.earningsStats}>
-                  <div>
-                    <span>Available tests</span>
-                    <strong>12</strong>
-                  </div>
-                  <div>
-                    <span>Total tests completed</span>
-                    <strong>24</strong>
-                  </div>
+                <svg className={styles.earningsChart} viewBox="0 -8 430 116" aria-hidden="true">
+                  <path className={styles.chartFill} d={`${earningsLine} V108 H6 Z`} />
+                  <path
+                    d={earningsLine}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeLinecap="round"
+                    strokeWidth="3"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                  <circle className={styles.chartFill} cx="414" cy="8" r="14" />
+                  <circle cx="414" cy="8" r="8" fill="currentColor" />
+                </svg>
+              </div>
+              <dl className={styles.stats}>
+                <div>
+                  <dt>Available tests</dt>
+                  <dd>12</dd>
                 </div>
-
-                <div className={styles.payout}>
-                  <div className={styles.payoutCopy}>
-                    <span>Next payout</span>
-                    <strong>$75.00</strong>
-                  </div>
-                  <span className={styles.paypalMark} aria-hidden="true">
-                    <img
-                      src={paypalSymbolPath}
-                      alt=""
-                      className={styles.paypalLogo}
-                      loading="lazy"
-                    />
-                  </span>
+                <div>
+                  <dt>Total tests completed</dt>
+                  <dd>24</dd>
                 </div>
-              </Card>
-            </div>
+                <div>
+                  <dt>Next payout</dt>
+                  <dd>
+                    <img src="/images/paypal-symbol.svg" alt="PayPal" />
+                    $75.00
+                  </dd>
+                </div>
+              </dl>
+            </Card>
           </div>
         </section>
 
         <section className={styles.start} aria-labelledby="tester-start-title">
-          <h2 id="tester-start-title">How to get started</h2>
-
-          <div className={styles.steps}>
-            <TesterStep icon={UserPlus} number="1">
+          <h2 id="tester-start-title">How it works</h2>
+          <ol className={styles.steps}>
+            <li>
               <h3>Sign up for a free account</h3>
-              <p>Create your account in seconds. It&apos;s free and only takes a minute.</p>
-            </TesterStep>
-            <TesterStep icon={ClipboardCheck} number="2">
+              <p>Create your account in seconds.</p>
+            </li>
+            <li>
               <h3>Complete your profile</h3>
               <p>Tell us a bit about yourself so we can match you with the right tests.</p>
-            </TesterStep>
-            <TesterStep icon={ShieldCheck} number="3">
+            </li>
+            <li>
               <h3>Unlock paid tests</h3>
               <p>
                 Complete two credited tests and receive two 5-star ratings to unlock paid tests.
               </p>
-            </TesterStep>
-          </div>
+            </li>
+          </ol>
         </section>
       </div>
     </AppShell>

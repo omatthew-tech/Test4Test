@@ -13,6 +13,12 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+function routeContent(page: Page, name: string) {
+  // The loading screen has its own main landmark and heading.
+  const main = page.locator("main");
+  return name === "tester-landing" ? main.getByRole("region", { name: "How it works" }) : main;
+}
+
 async function findHorizontalOverflow(page: Page) {
   return page.evaluate(() => {
     const viewportWidth = document.documentElement.clientWidth;
@@ -60,7 +66,7 @@ for (const route of renderableRouteStates) {
   }) => {
     test.setTimeout(90_000);
     await page.goto(route.path, { waitUntil: "domcontentloaded" });
-    await expect(page.locator("main")).toBeVisible({ timeout: 60_000 });
+    await expect(routeContent(page, route.name)).toBeVisible({ timeout: 60_000 });
     await expect(page.locator("h1:visible")).toHaveCount(1);
     const results = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
@@ -95,7 +101,7 @@ for (const route of renderableRouteStates) {
   test(`${route.name} reflows at 320 CSS pixels`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 720 });
     await page.goto(route.path);
-    await expect(page.locator("main")).toBeVisible();
+    await expect(routeContent(page, route.name)).toBeVisible();
     const overflow = await findHorizontalOverflow(page);
     expect(overflow, `Overflowing elements on ${route.path}: ${JSON.stringify(overflow)}`).toEqual(
       [],
@@ -108,7 +114,7 @@ for (const route of renderableRouteStates) {
     await page.locator("html").evaluate((element) => {
       element.style.fontSize = "200%";
     });
-    await expect(page.locator("main")).toBeVisible();
+    await expect(routeContent(page, route.name)).toBeVisible();
     const overflow = await findHorizontalOverflow(page);
     expect(overflow, `Overflowing elements on ${route.path}: ${JSON.stringify(overflow)}`).toEqual(
       [],
@@ -118,7 +124,7 @@ for (const route of renderableRouteStates) {
   test(`${route.name} supports forced colors and reduced motion`, async ({ page }) => {
     await page.emulateMedia({ forcedColors: "active", reducedMotion: "reduce" });
     await page.goto(route.path);
-    await expect(page.locator("main")).toBeVisible();
+    await expect(routeContent(page, route.name)).toBeVisible();
   });
 }
 

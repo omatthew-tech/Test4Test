@@ -49,7 +49,8 @@
 .shell[data-route="/"] header nav {
   margin-inline-start: auto;
 }
-.shell[data-route="/"] header > div > div {
+.shell[data-route="/"] header > div > div,
+.shell[data-route="/get-paid-to-test"] header > div > div {
   max-width: var(--ds-semantic-size-content-container);
 }
 .profileLink {
@@ -116,6 +117,77 @@
   color: var(--ds-semantic-color-text-secondary);
   font-size: var(--ds-semantic-typography-caption-size);
   line-height: var(--ds-semantic-typography-caption-line-height);
+}
+
+.shell[data-route="/get-paid-to-test"] {
+  .profileLink {
+    border-color: transparent;
+    color: var(--ds-semantic-color-action-primary);
+  }
+
+  .footer {
+    padding-block: var(--ds-semantic-space-inline-2xl) var(--ds-semantic-space-stack-xl);
+    font-size: var(--ds-semantic-typography-interface-size);
+    line-height: var(--ds-semantic-typography-interface-line-height);
+  }
+
+  .footerList {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ds-semantic-space-zero) var(--ds-semantic-space-inline-lg);
+  }
+
+  .footerGrid {
+    gap: var(--ds-semantic-space-inline-xl);
+  }
+
+  .footerHeading {
+    margin-block-end: var(--ds-semantic-space-zero);
+  }
+
+  .footerGrid a[href^="mailto"] {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--ds-semantic-size-control-default);
+  }
+
+  .footerList a:not(:hover) {
+    color: var(--ds-semantic-color-text-secondary);
+  }
+
+  .footer a:not(:hover) {
+    text-decoration: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .shell[data-route="/get-paid-to-test"] .footerGrid {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .shell[data-route="/get-paid-to-test"] .footerList {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+  }
+}
+
+@media (min-width: 1024px) {
+  .shell[data-route="/get-paid-to-test"] .footerGrid {
+    grid-template-columns: auto auto auto;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .shell[data-route="/get-paid-to-test"] .footerList {
+    display: flex;
+    gap: var(--ds-semantic-space-inline-xl);
+  }
+
+  .shell[data-route="/get-paid-to-test"] header nav a[aria-current="page"] {
+    color: var(--ds-semantic-color-action-primary);
+    font-weight: var(--ds-semantic-typography-weight-semibold);
+    background: transparent;
+  }
 }
 
 @media (min-width: 768px) {

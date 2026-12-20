@@ -167,6 +167,8 @@ for (const route of renderableRouteStates) {
         await expect(page.getByTestId("home-trusted-by-section")).toBeVisible();
       } else if (route.name === "sign-in") {
         await expect(page.getByRole("textbox", { name: "Email address" })).toBeVisible();
+      } else if (route.name === "tester-landing") {
+        await expect(page.getByRole("region", { name: "How it works" })).toBeVisible();
       } else if (route.name === "submit-test") {
         await expect(page.getByRole("list", { name: "Progress" })).toBeVisible();
       }

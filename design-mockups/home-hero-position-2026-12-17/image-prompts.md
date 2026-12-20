@@ -1,0 +1,35 @@
+# Test4Test homepage spacing concepts
+
+Generated with the built-in image generation tool from the supplied desktop screenshot. These are static layout studies. The sizes in the prompts are approximate targets.
+
+Each prompt uses the shared instructions followed by one layout below.
+
+## Shared instructions
+
+```text
+Use case: ui-mockup
+Input image 1 is the visual reference and edit target. Produce ONE high-fidelity desktop screenshot of the Test4Test homepage with improved layout and spacing. Render only the webpage on an edge-to-edge white 16:10 landscape canvas, like a 1440 × 900 CSS pixel desktop viewport, viewed straight on. Completely remove the browser, tabs, bookmarks, taskbar, scrollbar, and system UI. No device frame, commentary, labels for the concept, annotations, grid, rulers, or watermark.
+The headline is currently far too close to the top. Absolutely essential: reserve a generous stretch of uninterrupted pure white space BELOW the slim navigation BEFORE the headline begins. Give the hero visual weight in the middle of the page. Reclaim some of the excessive gap below the logos. Keep all hero elements feeling connected.
+Retain the reference's Geist sans serif typography, crisp text, white background, charcoal text, slate secondary text, Aegean blue brand color, subtle cool-gray strokes, rounded white form card and soft restrained shadow. Match the ORIGINAL illustrated blue mouse pointer and the ORIGINAL tilted blue outlined speech bubble with blue audio waveform bars, with small pale sky-blue circles, tiny action marks and short dashed blue looping paths. Use both drawings once. No new imagery, decorative backgrounds, gradients behind the hero, badges, or extra links.
+Keep a compact top navigation bar within a centered 1200px-wide content area, with small blue brand mark and dark “Test4Test” wordmark at left, and the links “Blog”, “Get paid to test”, “How it’s free”, then an outlined folder-icon button “My tests” at right. The header elements are centered vertically near the top, about 40px from the top edge.
+Exact hero headline “Free user testing in seconds” with “Free user testing” in dark charcoal and “in seconds” in solid blue, same size and semibold weight. Exact supporting text “The only 100% free platform with unlimited tests and no credit cards required”. Form has a left-aligned persistent dark semibold label “Paste your app, website or prototype link”, a white URL input with a small chain link icon and muted “https://example.com”, then a blue “Generate test” button with a small white arrow pointing right. Preserve capitalization and spelling. No extra text.
+Below the hero fit one clean, centered horizontal row of six evenly spaced muted partner wordmarks with their small original icons, left to right “MyTinerary”, “Test4Test”, “Doozy Baby”, “Filetoformat.com”, “WithProof”, “Prayergroup.live”. Keep one small centered line “Trusted by 132+ global startups” with five small stars directly beneath the logos. The next section starts with the centered bold dark heading “How it works” near the bottom of the viewport. Show only the very tops of the three reference process screenshots in their pale pastel panels if space permits. The page continues off canvas.
+```
+
+## 1. [Balanced center](01-balanced-center.png)
+
+```text
+Layout: Preserve the original centered composition and adjust primarily vertical positioning. The hero headline must start roughly ONE QUARTER down the entire image, around y=215, with a beautiful broad blank gap of around 144 px below the nav controls. Large, tightly tracked single-line headline centered at about 64px type. Its one-line subtitle is centered below with 16px spacing. Leave 40px between subtitle and card. The white form panel is centered, about 720px wide and 218px tall. Keep the label above the full-width input, the original button on its own row aligned to the lower RIGHT of the panel, and 32px internal padding. Flank the panel with the original illustrations on its left and right, balanced in optical size, aligned to the panel's middle, separated cleanly from its edges. The logos sit about 96px below the form panel. Keep “How it works” visible close to the bottom, with a smaller gap above it than in the source. Prioritize the large white gap under navigation.
+```
+
+## 2. [Inline form](02-inline-form.png)
+
+```text
+Layout: Deeply centered, with a low, streamlined form. Keep the entire area below the top navigation EMPTY until roughly ONE THIRD of the way down the image. Center the single-line bold hero headline near y=290 of 900, followed by a single centered subtitle with 16px spacing. Place the form 48px below the subtitle. Important change: align the input and blue “Generate test” button side by side in ONE horizontal row of equal 48px height. The label stays above the input. Use a wide, shallow white panel around 800px wide with 24px padding and rounded corners, with the input occupying most of the width and the blue button immediately to its right. No row below the input. Set the cursor illustration to the LEFT and waveform speech bubble to the RIGHT of the shallow panel, with shorter dashed paths looping below each drawing, balanced equally and centered vertically alongside the form. Keep 128px of breathing room after the form before the logos. The small trust caption goes just below the logo row. “How it works” is centered near the very bottom. Preserve an especially wide band of pure white whitespace between the navigation and headline, even if the next section has to be cropped.
+```
+
+## 3. [Split layout](03-split-layout.png)
+
+```text
+Layout: An airy, carefully balanced two-column desktop hero aligned to the header's left and right edges. Preserve a generous EMPTY white area below the navigation so that the headline begins about ONE THIRD of the way down the image. Center the two-column group vertically in the space above the logo row. LEFT column: large left-aligned two-line heading in tightly set 64px type. First line “Free user testing” in dark charcoal. Second line “in seconds” in blue. Left-align the supporting sentence below it with a comfortable 24px gap and wrap naturally over two lines. RIGHT column: A separate white rounded rectangular form panel about 540px wide, comfortably aligned to the optical center of the text on the left. Place the label above the full-width URL field, then a blue “Generate test” button spanning the full inside width of the card on the row below. Keep the reference drawings as two much smaller expressive corner accents around this right-hand panel: the pointer with a short dashed curl floats just above its upper-left corner and the waveform bubble and trail just outside its lower-right corner. Keep the illustrations clear of all text, fields and button. Leave generous space on all sides of the two-column hero. Below BOTH columns, centered across the page at around y=645, put the logo row and its centered trust caption. “How it works” is centered across the page at around y=810. Make the two-column arrangement unmistakable. No additional headline above the columns.
+```
