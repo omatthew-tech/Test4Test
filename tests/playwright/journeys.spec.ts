@@ -526,12 +526,17 @@ test("public audience selection reaches the tester landing route", async ({ page
   await page.goto("/");
   await page.getByRole("link", { name: "Get paid to test" }).first().click();
   await expect(page).toHaveURL(/\/get-paid-to-test$/);
+  const header = page.getByRole("banner");
+  await expect(header.getByText("Get started", { exact: true })).toHaveCount(0);
+  await expect(header.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/sign-in");
   await expect(
     page.getByRole("heading", {
       level: 1,
       name: "Make over $22/hour testing websites and apps",
     }),
   ).toBeVisible();
+  await page.getByRole("main").getByRole("button", { name: "Get started" }).click();
+  await expect(page).toHaveURL("/get-paid-to-test/signup");
 });
 
 test("test-account sign-in exposes the passcode state and recovery path", async ({ page }) => {

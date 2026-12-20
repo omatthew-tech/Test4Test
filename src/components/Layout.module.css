@@ -43,7 +43,8 @@
   text-decoration: none;
 }
 
-.shell[data-route="/"] .profileLink {
+.shell[data-route="/"] .profileLink,
+.shell[data-route="/get-paid-to-test"] .profileLink {
   display: flex;
 }
 .shell[data-route="/"] header nav {
@@ -120,11 +121,6 @@
 }
 
 .shell[data-route="/get-paid-to-test"] {
-  .profileLink {
-    border-color: transparent;
-    color: var(--ds-semantic-color-action-primary);
-  }
-
   .footer {
     padding-block: var(--ds-semantic-space-inline-2xl) var(--ds-semantic-space-stack-xl);
     font-size: var(--ds-semantic-typography-interface-size);

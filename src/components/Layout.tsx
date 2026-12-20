@@ -103,7 +103,7 @@ export function AppShell({
   const { signOut } = useAppActions();
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
-  const isHome = location.pathname === "/";
+  const showSignInOnly = location.pathname === "/" || location.pathname === "/get-paid-to-test";
   const showMemberNav = Boolean(currentUser) && !hideMemberChrome;
 
   const memberItems =
@@ -230,7 +230,7 @@ export function AppShell({
   );
   const navigationActions = hideMemberChrome ? null : currentUser ? (
     renderProfileMenu()
-  ) : isHome ? (
+  ) : showSignInOnly ? (
     signInLink
   ) : (
     <Cluster gap="sm">
