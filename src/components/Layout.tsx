@@ -223,18 +223,18 @@ export function AppShell({
     />
   );
 
+  const signInLink = (
+    <NavLink to="/sign-in" className={styles.profileLink}>
+      Sign in
+    </NavLink>
+  );
   const navigationActions = hideMemberChrome ? null : currentUser ? (
     renderProfileMenu()
   ) : isHome ? (
-    <NavLink to="/my-tests" className={styles.profileLink}>
-      <FolderOpen size={20} aria-hidden="true" />
-      My tests
-    </NavLink>
+    signInLink
   ) : (
     <Cluster gap="sm">
-      <NavLink to="/sign-in" className={styles.profileLink}>
-        Sign in
-      </NavLink>
+      {signInLink}
       <NavLink className={styles.startLink} to="/submit">
         Get started
       </NavLink>

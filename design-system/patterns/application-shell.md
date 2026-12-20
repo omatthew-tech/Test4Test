@@ -17,7 +17,7 @@ Marketing routes may add the product footer after the main landmark. Authenticat
 the same shell while substituting member navigation; route URLs and navigation order remain product
 contracts rather than styling choices.
 
-The public homepage offers Blog, Get paid to test, and the outlined My tests link.
+The public homepage offers Blog, Get paid to test, and the outlined Sign in link.
 Founder navigation contains Earn, My tests, Share, and Feedback. Tester navigation contains Earn.
 Guest founders use Claim with email in place of Profile. Omit Sign out while the browser session is the only way to access the test.
 Messages belongs in the account dropdown and includes the total unread message count when positive.

@@ -10,10 +10,10 @@ async function openNavigation(page: Page) {
   return page.locator(`[id="${id}"]`);
 }
 
-test("homepage visitor menu is compact, accessible, and opens My tests", async ({ page }) => {
+test("homepage visitor menu is compact, accessible, and opens Sign in", async ({ page }) => {
   await page.goto("/");
   const panel = await openNavigation(page);
-  await expect(panel.getByRole("link")).toHaveText(["Blog", "Get paid to test", "My tests"]);
+  await expect(panel.getByRole("link")).toHaveText(["Blog", "Get paid to test", "Sign in"]);
   const bounds = await panel.boundingBox();
   expect(bounds!.x).toBeGreaterThanOrEqual(16);
   expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(374);
@@ -22,8 +22,8 @@ test("homepage visitor menu is compact, accessible, and opens My tests", async (
     expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
   expect((await new AxeBuilder({ page }).include("header").analyze()).violations).toEqual([]);
-  await panel.getByRole("link", { name: "My tests", exact: true }).click();
-  await expect(page).toHaveURL("/my-tests");
+  await panel.getByRole("link", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL("/sign-in");
   await expect(panel).toHaveCount(0);
 });
 

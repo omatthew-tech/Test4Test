@@ -142,9 +142,16 @@ test("guest confirms an existing account before combining", async ({ page }) => 
   await page.getByRole("button", { name: "Combine tests and credits" }).click();
   await expect(page).toHaveURL(/\/earn$/);
 });
-test("public search grants no owner controls and offers sign in", async ({ page }) => {
+test("homepage visitors can sign in from the header", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "My tests" }).click();
+  const header = page.getByRole("banner");
+  await expect(header.getByRole("link", { name: "My tests" })).toHaveCount(0);
+  await header.getByRole("link", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL("/sign-in");
+  await expect(page.getByLabel("Email address")).toBeVisible();
+});
+test("public search grants no owner controls and offers sign in", async ({ page }) => {
+  await page.goto("/my-tests");
   await expect(page.getByRole("link", { name: "Sign in", exact: true }).last()).toBeVisible();
   await page.getByLabel("App name or URL").fill("river.example");
   await page.getByRole("button", { name: "Search", exact: true }).click();
