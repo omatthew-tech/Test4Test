@@ -65,6 +65,7 @@ export function AnalyticsTranscriptReport() {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     let inFlight = false;
+    let lastCompleted = 0;
     let appId = selectedAppId;
     let previousReport: TranscriptReportData | null = null;
 
@@ -92,6 +93,7 @@ export function AnalyticsTranscriptReport() {
           );
         }
         setApps(result.apps);
+        lastCompleted = Date.now();
         setError(null);
         const report = result.report;
         previousReport = report;
@@ -104,7 +106,7 @@ export function AnalyticsTranscriptReport() {
           };
         });
         if (report && transcriptCoverage(report.recordings).preparing > 0)
-          timer = setTimeout(refresh, 5000);
+          timer = setTimeout(refresh, 10_000);
       } catch {
         if (!controller.signal.aborted) {
           setSnapshot(null);
@@ -119,19 +121,20 @@ export function AnalyticsTranscriptReport() {
     setLoading(true);
     void refresh();
     const onVisible = () => {
-      if (document.visibilityState === "visible") void refresh();
-      else clearTimeout(timer);
-    };
-    const onFocus = () => {
-      void refresh();
+      if (document.visibilityState === "hidden") clearTimeout(timer);
+      else if (
+        Date.now() - lastCompleted >= 30_000 ||
+        (previousReport && transcriptCoverage(previousReport.recordings).preparing > 0)
+      )
+        void refresh();
     };
     document.addEventListener("visibilitychange", onVisible);
-    window.addEventListener("focus", onFocus);
+    window.addEventListener("focus", onVisible);
     return () => {
       controller.abort();
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisible);
-      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("focus", onVisible);
     };
   }, [fixtureMode, fixtureReports, selectedAppId, revision, userId]);
 

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, LockKeyhole, VideoOff } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Download, LockKeyhole, VideoOff } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   Alert,
@@ -19,6 +19,7 @@ import { AppShell } from "../components/Layout";
 import { useAppState } from "../context/AppStateContext";
 import { formatDateTime } from "../lib/format";
 import {
+  downloadResponseRecording,
   invalidateResponseRecordingUrl,
   requestResponseRecordingUrl,
   requestResponseRecordingPreview,
@@ -37,10 +38,11 @@ import styles from "./RecordingViewPage.module.css";
 import { RecordingTranscript } from "./RecordingTranscript";
 import { RecordingFeedback } from "./RecordingFeedback";
 import { RecordingClipEditor } from "./RecordingClipEditor";
+import { usePlaybackRecovery } from "./usePlaybackRecovery";
 
 type PlaybackState = { key: string } & (
   | { status: "loading"; url: ""; fileName: ""; error: "" }
-  | { status: "ready"; url: string; fileName: string; error: "" }
+  | { status: "ready"; url: string; fileName: string; error: ""; expiresAt?: number }
   | { status: "error"; url: ""; fileName: ""; error: string }
 );
 
@@ -75,6 +77,7 @@ export function RecordingViewPage() {
   const versionId = searchParams.get("version")?.trim() || undefined;
   const accessKey = `${state.currentUserId}:${responseId}:${versionId ?? "latest"}`;
   const [attempt, setAttempt] = useState(0);
+  const [historyUnavailable, setHistoryUnavailable] = useState(false);
   const [access, setAccess] = useState<{
     key: string;
     result?: OpenFeedbackResult;
@@ -123,7 +126,13 @@ export function RecordingViewPage() {
     !previewRequested &&
     (currentAccess?.result?.status === "free" || currentAccess?.result?.status === "unlocked")
   )
-    return <RecordingContent />;
+    return (
+      <RecordingContent
+        key={accessKey}
+        historyUnavailable={historyUnavailable}
+        setHistoryUnavailable={setHistoryUnavailable}
+      />
+    );
 
   const unavailable =
     (Boolean(requestedId || submissionId) && !selected) ||
@@ -343,13 +352,22 @@ function RecordingPreviewContent({ simulation }: { simulation: boolean }) {
   );
 }
 
-function RecordingContent() {
+function RecordingContent({
+  historyUnavailable,
+  setHistoryUnavailable,
+}: {
+  historyUnavailable: boolean;
+  setHistoryUnavailable: (value: boolean) => void;
+}) {
   const { state } = useAppState();
   const [searchParams, setSearchParams] = useSearchParams();
   const [playbackState, setPlaybackState] = useState<PlaybackState>(initialPlaybackState);
   const [playbackRetryKey, setPlaybackRetryKey] = useState(0);
   const [historyRetryKey, setHistoryRetryKey] = useState(0);
   const [videoElement, setVideoElement] = useState<HTMLVideoElement | null>(null);
+  const downloadController = useRef<AbortController | null>(null);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState("");
   const submissionId = searchParams.get("submission")?.trim() || null;
   const availableRecordings = useMemo(
     () => getLinkedRecordings(state, submissionId),
@@ -382,14 +400,77 @@ function RecordingContent() {
   const currentPlayback = playbackState.key === playbackKey ? playbackState : initialPlaybackState;
   const playbackFileName = playbackRecording?.fileName;
   const canPlay = Boolean(playbackRecording && !playbackRecording.deletedAt);
+  const reload = usePlaybackRecovery({
+    sourceKey: playbackKey,
+    video: currentPlayback.status === "ready" ? videoElement : null,
+    expiresAt: currentPlayback.status === "ready" ? currentPlayback.expiresAt : undefined,
+    renew: () => {
+      if (responseId) invalidateResponseRecordingUrl(responseId);
+      setPlaybackState(initialPlaybackState);
+      setPlaybackRetryKey((key) => key + 1);
+    },
+    fail: (error) =>
+      setPlaybackState({ url: "", fileName: "", key: playbackKey, status: "error", error }),
+  });
   useEffect(() => {
-    if (!selectedRecording) return;
+    setDownloading(false);
+    setDownloadError("");
+    return () => {
+      downloadController.current?.abort();
+      downloadController.current = null;
+    };
+  }, [playbackKey]);
+  const download = async () => {
+    if (!responseId || !canPlay || downloadController.current) return;
+    const controller = new AbortController();
+    downloadController.current = controller;
+    setDownloading(true);
+    setDownloadError("");
+    try {
+      await downloadResponseRecording(responseId, requestedVersionId, controller.signal);
+    } catch {
+      if (!controller.signal.aborted) setDownloadError("The download could not start. Try again.");
+    } finally {
+      if (!controller.signal.aborted) {
+        downloadController.current = null;
+        setDownloading(false);
+      }
+    }
+  };
+  const downloadButton = (
+    <Button
+      type="button"
+      variant="secondary"
+      aria-label={downloading ? "Preparing download" : "Download recording"}
+      title="Download recording"
+      className={currentPlayback.status === "ready" ? styles.download : undefined}
+      onClick={() => void download()}
+      loading={downloading}
+      loadingLabel={currentPlayback.status === "ready" ? "…" : "Preparing download"}
+    >
+      <Download aria-hidden="true" />
+      <span>{currentPlayback.status === "ready" ? "Download" : "Download recording"}</span>
+    </Button>
+  );
+  // Keep the secondary panels mounted during link renewal once the initial
+  // playback request has finished. An explicit version always needs history first.
+  const [detailsKey, setDetailsKey] = useState("");
+  useEffect(() => {
+    if (currentPlayback.status !== "loading") setDetailsKey(playbackKey);
+  }, [currentPlayback.status, playbackKey]);
+  const showDetails = detailsKey === playbackKey || !canPlay;
+  const skipHistory = !requestedVersionId && (historyUnavailable || !showDetails);
+  useEffect(() => {
+    if (!selectedRecording || skipHistory) return;
     let cancelled = false;
     setHistory(null);
     setHistoryError("");
     void loadResponseVersions(selectedRecording.response)
       .then((versions) => {
-        if (!cancelled) setHistory({ responseId: selectedRecording.response.id, versions });
+        if (!cancelled) {
+          setHistoryUnavailable(false);
+          setHistory({ responseId: selectedRecording.response.id, versions });
+        }
       })
       .catch((error) => {
         if (cancelled) return;
@@ -399,6 +480,7 @@ function RecordingContent() {
         ) {
           // Version history has not been deployed on every backend yet. Do not
           // fabricate a version ID: current recordings still use response IDs.
+          setHistoryUnavailable(true);
           setHistory({ responseId: selectedRecording.response.id, versions: [] });
           return;
         }
@@ -411,7 +493,7 @@ function RecordingContent() {
     return () => {
       cancelled = true;
     };
-  }, [selectedRecording, historyRetryKey]);
+  }, [selectedRecording, historyRetryKey, skipHistory, setHistoryUnavailable]);
   const useDesignSystemFixture = import.meta.env.DEV && import.meta.env.VITE_DS_FIXTURES === "1";
   const usePlaybackMediaFixture =
     useDesignSystemFixture && searchParams.get("ds-recording-media") === "demo";
@@ -435,7 +517,7 @@ function RecordingContent() {
       return;
     }
 
-    let cancelled = false;
+    const controller = new AbortController();
     setPlaybackState({ ...initialPlaybackState, key: playbackKey });
 
     if (useDesignSystemFixture) {
@@ -459,9 +541,9 @@ function RecordingContent() {
       return;
     }
 
-    void requestResponseRecordingUrl(responseId, false, requestedVersionId)
+    void requestResponseRecordingUrl(responseId, false, requestedVersionId, controller.signal)
       .then((recordingUrl) => {
-        if (cancelled) {
+        if (controller.signal.aborted) {
           return;
         }
 
@@ -469,12 +551,13 @@ function RecordingContent() {
           key: playbackKey,
           status: "ready",
           url: recordingUrl.url,
+          expiresAt: recordingUrl.expiresAt,
           fileName: recordingUrl.fileName,
           error: "",
         });
       })
       .catch((error) => {
-        if (cancelled) {
+        if (controller.signal.aborted) {
           return;
         }
 
@@ -489,7 +572,7 @@ function RecordingContent() {
       });
 
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, [
     playbackRetryKey,
@@ -526,16 +609,6 @@ function RecordingContent() {
 
     return `Recording ${selectedRecordingIndex + 1} of ${availableRecordings.length}`;
   }, [availableRecordings.length, selectedRecording, selectedRecordingIndex]);
-
-  const handlePlaybackError = () => {
-    setPlaybackState({
-      key: playbackKey,
-      status: "error",
-      url: "",
-      fileName: "",
-      error: "The recording video could not be played. Reload the video to try again.",
-    });
-  };
 
   return (
     <AppShell title={selectedRecording ? undefined : "Recordings"} eyebrowLabel={null}>
@@ -620,18 +693,12 @@ function RecordingContent() {
                   <Alert tone="danger" title="Recording unavailable">
                     <Stack gap="md">
                       <p>{currentPlayback.error}</p>
-                      <div>
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          onClick={() => {
-                            invalidateResponseRecordingUrl(selectedRecording.response.id);
-                            setPlaybackRetryKey((key) => key + 1);
-                          }}
-                        >
+                      <Cluster gap="sm">
+                        <Button type="button" variant="secondary" onClick={reload}>
                           Reload video
                         </Button>
-                      </div>
+                        {downloadButton}
+                      </Cluster>
                     </Stack>
                   </Alert>
                 </div>
@@ -646,7 +713,7 @@ function RecordingContent() {
                   }
                   renderPlayer={(clipRange, action) => (
                     <VideoPlayer
-                      key={`${playbackKey}-${currentPlayback.url}`}
+                      key={`${playbackKey}-${playbackRetryKey}`}
                       videoRef={setVideoElement}
                       label={`${positionLabel}: ${selectedRecording.submission.productName}`}
                       src={currentPlayback.url || undefined}
@@ -659,9 +726,13 @@ function RecordingContent() {
                         selectedVersion?.durationSeconds ??
                         selectedRecording.response.durationSeconds
                       }
-                      onError={handlePlaybackError}
                       clipRange={clipRange}
-                      actions={action}
+                      actions={
+                        <Cluster gap="xs">
+                          {action}
+                          {downloadButton}
+                        </Cluster>
+                      }
                     />
                   )}
                 />
@@ -680,9 +751,11 @@ function RecordingContent() {
               <ChevronRight aria-hidden="true" size={24} />
             </IconButton>
             <div className={styles.transcript}>
+              {downloadError && <Alert tone="danger">{downloadError}</Alert>}
               {(!requestedVersionId ||
                 (selectedVersion && selectedVersion.id === versions[0]?.id)) &&
-              canPlay ? (
+              canPlay &&
+              showDetails ? (
                 <RecordingFeedback
                   key={`${state.currentUserId}:${selectedRecording.response.id}:${selectedRecording.response.submittedAt}`}
                   response={selectedRecording.response}
@@ -698,16 +771,18 @@ function RecordingContent() {
                   }
                 />
               ) : null}
-              <RecordingTranscript
-                key={`${state.currentUserId}:${playbackKey}`}
-                userId={state.currentUserId ?? ""}
-                responseId={selectedRecording.response.id}
-                versionId={requestedVersionId}
-                source={canPlay ? (playbackRecording ?? undefined) : undefined}
-                video={videoElement}
-                fixtureMode={useDesignSystemFixture}
-                fixtureScenario={searchParams.get("ds-recording-transcript")}
-              />
+              {showDetails && (
+                <RecordingTranscript
+                  key={`${state.currentUserId}:${playbackKey}`}
+                  userId={state.currentUserId ?? ""}
+                  responseId={selectedRecording.response.id}
+                  versionId={requestedVersionId}
+                  source={canPlay ? (playbackRecording ?? undefined) : undefined}
+                  video={videoElement}
+                  fixtureMode={useDesignSystemFixture}
+                  fixtureScenario={searchParams.get("ds-recording-transcript")}
+                />
+              )}
             </div>
           </div>
         </Stack>

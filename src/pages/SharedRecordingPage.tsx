@@ -10,6 +10,7 @@ import {
 } from "@test4test/design-system";
 import { AppShell } from "../components/Layout";
 import { loadSharedRecording } from "../lib/recordingShare";
+import { usePlaybackRecovery } from "./usePlaybackRecovery";
 import styles from "./RecordingViewPage.module.css";
 
 export function SharedRecordingPage() {
@@ -19,6 +20,17 @@ export function SharedRecordingPage() {
   > | null>(null);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
+  const [video, setVideo] = useState<HTMLVideoElement | null>(null);
+  const reload = usePlaybackRecovery({
+    sourceKey: hash,
+    video: recording && !error ? video : null,
+    expiresAt: recording?.expiresAt,
+    renew: () => {
+      setRecording(null);
+      setRetry((value) => value + 1);
+    },
+    fail: setError,
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -49,7 +61,7 @@ export function SharedRecordingPage() {
             <Stack gap="md">
               <p>{error}</p>
               <div>
-                <Button onClick={() => setRetry((value) => value + 1)}>Try again</Button>
+                <Button onClick={reload}>Try again</Button>
               </div>
             </Stack>
           </Alert>
@@ -59,7 +71,7 @@ export function SharedRecordingPage() {
               label={`${recording.productName} recording`}
               src={recording.url || undefined}
               title={recording.fileName}
-              onError={() => setError("The video could not be played. Try again to reload it.")}
+              videoRef={setVideo}
             />
           </Surface>
         ) : (

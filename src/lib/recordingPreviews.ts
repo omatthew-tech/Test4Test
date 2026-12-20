@@ -139,9 +139,14 @@ export async function requestRecordingPreviews(
       .filter((preview): preview is RecordingPreviewSummary => preview !== null);
     const signedUrlLifetimeMs = Math.max(0, (payload.expiresInSeconds ?? 3600) * 1000);
     const hasPending = recordings.some((recording) => recording.thumbnailStatus === "pending");
-    const refreshAfterMs = hasPending
-      ? PENDING_REFRESH_MS
-      : Math.max(PENDING_REFRESH_MS, signedUrlLifetimeMs - CACHE_EXPIRY_SAFETY_MS);
+    // Metadata-only cards have no signed image URL to expire. Subtracting the
+    // image safety margin from a 60-second metadata TTL left only five seconds.
+    const refreshAfterMs =
+      hasPending || !recordings.length
+        ? PENDING_REFRESH_MS
+        : recordings.some((recording) => recording.thumbnail?.url)
+          ? Math.max(PENDING_REFRESH_MS, signedUrlLifetimeMs - CACHE_EXPIRY_SAFETY_MS)
+          : Math.min(60_000, signedUrlLifetimeMs);
     previewCache.set(key, { recordings, refreshAt: Date.now() + refreshAfterMs });
     return recordings;
   })();

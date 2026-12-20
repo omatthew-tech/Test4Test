@@ -21,7 +21,7 @@ Paid recruitment is a human-managed service. Test4Test may use software to help 
 
 ### Recording-only tests
 
-- A new test contains an app, a public test link, and 1–5 owner-authored task instructions.
+- A new test contains an app, a public test link, and 1–5 tasks written or approved by its owner. AI can suggest tasks and app details for review.
 - Completing a test requires a screen recording with microphone audio.
 - New tests have no questionnaire, AI-generated questions, custom written questions, or written follow-up.
 - Public test links remain distinct from public clip links.
@@ -54,13 +54,16 @@ Paid recruitment is a human-managed service. Test4Test may use software to help 
 ### Visitor
 
 - Reads marketing and blog content.
+- Starts a recording test from a public app link and can resume a draft in the same browser.
+- Searches live, unclaimed tests by app name or URL. A search match grants no ownership rights.
 - Opens a public test link and signs in or follows the permitted public participation flow.
 - Opens an unlisted clip link without an account.
 - Cannot browse recordings, clips, transcript data, or tester identity through storage or database APIs.
 
 ### App owner
 
-- Creates and shares recording tests.
+- Can publish one recording test as a guest. The original browser session allows editing, sharing, watching recordings and earning credits immediately.
+- Verifies an email address for cross-device access, completion notifications and additional tests. Losing the original session before verification can mean losing access.
 - Reviews recordings and timestamped transcripts.
 - Marks transcript word ranges useful, not useful, or neutral.
 - Creates, shares, and deletes clips.
@@ -93,6 +96,7 @@ Paid recruitment is a human-managed service. Test4Test may use software to help 
 ### Public
 
 - Home
+- My tests, with public search and a sign-in prompt
 - How it works
 - Pricing or managed tester packages
 - Blog
@@ -102,6 +106,7 @@ Paid recruitment is a human-managed service. Test4Test may use software to help 
 
 ### Authenticated owner workspace
 
+- My tests, with recent creations first and a separate My reviews link
 - Apps
   - App overview
   - Test setup and share link
@@ -120,12 +125,12 @@ The app is the primary research container. Recordings, priorities, and AI conver
 
 ### A. Create and share a recording test
 
-1. The owner names or selects an app and supplies its destination link.
-2. The owner writes 1–5 ordered task instructions.
-3. Test4Test validates that a recording with microphone audio is required.
-4. The owner publishes the test.
-5. Test4Test creates an opaque public test link.
-6. The owner copies or shares that link with community or independently recruited participants.
+1. Enter a public website, prototype or app link on Home or in New app.
+2. Write 1–5 tasks or ask AI to draft three based on the public page. AI also suggests an app name and description without changing manually written steps. If the page cannot be read, continue manually.
+3. Review the app name, description and links. Use Back to edit tasks in Instructions. Testers record their screen and voice. Choose Create my test to publish.
+4. Publication reserves the share URL and creates a guest session if needed. The guest test appears on Earn immediately. Copy the link to invite testers.
+5. Continue to Earn or verify an email address first. Existing founders must confirm before combining tests, recordings and remaining credits. The guest test becomes the Earn selection and earlier live links keep working.
+6. Return to My tests to edit, share, view recordings or claim a guest test from its original browser. See the [guest creation and rollout guide](docs/guest-test-creation.md).
 
 Editing tasks must not introduce a questionnaire. Existing legacy questions may remain visible only when reviewing an old record that already contains them.
 

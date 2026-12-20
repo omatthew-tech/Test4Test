@@ -20,6 +20,12 @@ import { useRouteNavigation } from "./lib/routeNavigation";
 import styles from "./Application.module.css";
 
 const HomePage = lazy(() => import("./pages/HomePage").then((m) => ({ default: m.HomePage })));
+const MyTestsPage = lazy(() =>
+  import("./pages/MyTestsPage").then((m) => ({ default: m.MyTestsPage })),
+);
+const GuestClaimPage = lazy(() =>
+  import("./pages/GuestClaimPage").then((m) => ({ default: m.GuestClaimPage })),
+);
 const MessagesPage = lazy(() =>
   import("./pages/MessagesPage").then((m) => ({ default: m.MessagesPage })),
 );
@@ -147,6 +153,7 @@ function AppStateBoundary({ children }: { children: ReactElement }) {
 }
 
 function BanRedirectRoute({ children }: { children: ReactElement }) {
+  const { pathname } = useLocation();
   const { currentUser, isLoading } = useAppState();
 
   if (isLoading) {
@@ -157,6 +164,8 @@ function BanRedirectRoute({ children }: { children: ReactElement }) {
     return <Navigate to="/banned" replace />;
   }
 
+  if (currentUser?.isGuest && ["/profile", "/get-paid-to-test/signup"].includes(pathname))
+    return <Navigate to="/claim" replace />;
   return children;
 }
 
@@ -225,6 +234,14 @@ function AuthenticatedRoute({
   }
 
   return children;
+}
+
+function MyTestsRoute() {
+  const { search } = useLocation();
+  const params = new URLSearchParams(search);
+  if (params.has("response") || params.has("submission") || params.get("source") === "legacy")
+    return <LegacyResultsRedirect />;
+  return <MyTestsPage />;
 }
 
 function LegacyResultsRedirect() {
@@ -384,7 +401,22 @@ export default function App({
                     </BanRedirectRoute>
                   }
                 />
-                <Route path="/my-tests" element={<LegacyResultsRedirect />} />
+                <Route
+                  path="/my-tests"
+                  element={
+                    <FounderWorkspaceRoute>
+                      <MyTestsRoute />
+                    </FounderWorkspaceRoute>
+                  }
+                />
+                <Route
+                  path="/claim"
+                  element={
+                    <AuthenticatedRoute>
+                      <GuestClaimPage />
+                    </AuthenticatedRoute>
+                  }
+                />
                 <Route path="/my-tests/:submissionId" element={<LegacyResultsRedirect />} />
                 <Route
                   path="/submissions"

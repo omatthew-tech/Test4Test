@@ -1,0 +1,13 @@
+.between {
+  justify-content: space-between;
+}
+.search {
+  display: grid;
+  align-items: end;
+  gap: var(--ds-semantic-space-inline-md);
+}
+@media (min-width: 768px) {
+  .search {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}

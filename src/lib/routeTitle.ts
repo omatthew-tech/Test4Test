@@ -3,7 +3,9 @@ import { formatPageTitle } from "./pageMetadata";
 
 const routeTitles: Record<string, string> = {
   "/sign-in": "Sign in",
-  "/submit": "Submit your app",
+  "/submit": "Create a test",
+  "/my-tests": "My tests",
+  "/claim": "Claim your test",
   "/verify": "Verify your email",
   "/get-paid-to-test": "Get paid to test",
   "/get-paid-to-test/signup": "Tester signup",

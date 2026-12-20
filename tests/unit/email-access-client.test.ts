@@ -61,6 +61,16 @@ it("installs a persistent session, coalesces repeated clicks, and keeps tokens o
   });
   expect(JSON.stringify({ ...localStorage, ...sessionStorage })).not.toContain(token);
 });
+it("leaves an unclaimed guest session intact when opening a different account’s email link", async () => {
+  mocks.getSession.mockResolvedValueOnce({
+    data: { session: { user: { id: "guest", is_anonymous: true } } },
+  });
+  const redeem = vi.fn();
+  vi.stubGlobal("fetch", redeem);
+  await expect(createEmailAccessExchange(token)()).rejects.toThrow("unclaimed guest session");
+  expect(redeem).not.toHaveBeenCalled();
+  expect(mocks.setSession).not.toHaveBeenCalled();
+});
 it("reuses a matching session without replacing it", async () => {
   mocks.getSession.mockResolvedValue({ data: { session: session("recipient") } });
   vi.stubGlobal(

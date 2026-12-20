@@ -137,7 +137,7 @@ export function RecordingTranscript({
         {snapshot.status === "error" ? (
           <Alert tone="warning" title="Transcript could not be loaded">
             <Stack gap="sm">
-              <p>Video playback is still available.</p>
+              {video && <p>Video playback is still available.</p>}
               <div>
                 <Button variant="secondary" onClick={() => setRevision((value) => value + 1)}>
                   Reload transcript
@@ -150,14 +150,14 @@ export function RecordingTranscript({
           <div className={styles.placeholder}>
             <p className={styles.state}>Transcript unavailable</p>
             <p>
-              A transcript has not been added for this recording. Video playback is still available
-              above.
+              A transcript has not been added for this recording.
+              {video && " Video playback is still available above."}
             </p>
           </div>
         ) : null}
         {data && ["pending", "processing"].includes(data.status) ? (
           <p role="status" className={styles.placeholder}>
-            Transcript is being prepared. You can keep watching the video.
+            Transcript is being prepared.{video && " You can keep watching the video."}
           </p>
         ) : null}
         {data?.status === "failed" ? (

@@ -48,6 +48,23 @@ async function expectActive(section: Locator, index: number) {
   }
 }
 
+test("How it works starts below the first screen and scrolls into view", async ({ page }) => {
+  const section = page.getByTestId("home-how-it-works-section");
+  const heading = section.getByRole("heading", { name: "How it works", exact: true });
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 1440, height: 900 },
+    { width: 2560, height: 1440 },
+  ]) {
+    await page.setViewportSize(viewport);
+    expect((await section.boundingBox())!.y).toBeGreaterThanOrEqual(viewport.height);
+    await expect(heading).not.toBeInViewport();
+    await expect(page.getByRole("button", { name: "Generate test" })).toBeInViewport();
+  }
+  await heading.scrollIntoViewIfNeeded();
+  await expect(heading).toBeInViewport();
+});
+
 test("mobile how-it-works fades complete cards in order without controls or layout shifts", async ({
   page,
 }, testInfo) => {

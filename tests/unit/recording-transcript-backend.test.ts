@@ -96,7 +96,12 @@ function database(options: { versioned?: boolean; wordCount?: number } = {}) {
             );
           const data = rows[table]
             .filter((row) => filters.every((filter) => filter(row)))
-            .slice(0, limit);
+            .slice(0, limit)
+            .map((row) =>
+              table === "test_responses"
+                ? { ...row, submission: rows.submissions.find((s) => s.id === row.submission_id) }
+                : row,
+            );
           return Promise.resolve(
             resolve({ data: structuredClone(single ? (data[0] ?? null) : data), error: null }),
           );
@@ -142,6 +147,7 @@ describe("recording transcript access", () => {
     expect(result.transcript?.words).toHaveLength(1437);
     expect(result.transcript?.words[1436].sequence).toBe(1436);
     expect(db.calls).not.toContain("test_response_versions");
+    expect(db.calls).not.toContain("submissions");
     expect(db.calls.filter((table) => table === "transcript_words")).toHaveLength(4);
   });
   it("denies a different owner before reading transcript text", async () => {

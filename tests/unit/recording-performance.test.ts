@@ -93,6 +93,43 @@ describe("upload confirmation recovery", () => {
 });
 
 describe("preview request coalescing", () => {
+  it("reuses metadata cards for the full advertised minute and respects a forced refresh", async () => {
+    const clock = vi.spyOn(Date, "now").mockReturnValue(100_000);
+    try {
+      const fetchMock = vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              recordings: [
+                {
+                  responseId: "card",
+                  submissionId: "app",
+                  productName: "Test",
+                  submittedAt: "2026-12-19",
+                  durationSeconds: 10,
+                  thumbnailStatus: "ready",
+                  thumbnail: null,
+                },
+              ],
+              expiresInSeconds: 60,
+            }),
+          ),
+      );
+      vi.stubGlobal("fetch", fetchMock);
+      const options = { responseIds: ["card"] };
+      await requestRecordingPreviews(options);
+      clock.mockReturnValue(159_000);
+      await requestRecordingPreviews(options);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      clock.mockReturnValue(161_000);
+      await requestRecordingPreviews(options);
+      await requestRecordingPreviews({ ...options, force: true });
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it("joins identical in-flight requests but keeps owners isolated", async () => {
     const fetchMock = vi.fn(async () => {
       await new Promise((resolve) => setTimeout(resolve, 5));

@@ -220,7 +220,7 @@ export function AnalyticsPage() {
           </Stack>
         </section>
 
-        {!hasNoRecordings ? (
+        {!previewLoading && !hasNoRecordings ? (
           <AnalyticsTranscriptReport key={state.currentUserId ?? "guest"} />
         ) : null}
       </Stack>

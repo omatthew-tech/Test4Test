@@ -10,6 +10,7 @@ const backend = vi.hoisted(() => ({
   upserts: 0,
   subscriptions: 0,
   userReads: 0,
+  receivedReads: 0,
   profileName: "Owner",
   user: { id: "owner", email: "owner@example.test", user_metadata: {} },
   authChange: null as null | ((event: string, session: unknown) => void),
@@ -37,8 +38,18 @@ vi.mock("../../src/lib/supabase", () => ({
   supabaseUrl: "https://example.test",
   supabasePublishableKey: "public-test",
   requireSupabase: () => ({
-    rpc: async () => ({ data: backend.rpcResult, error: null }),
+    rpc: (name: string) => {
+      if (name === "list_received_feedback") {
+        backend.receivedReads++;
+        return { abortSignal: async () => ({ data: [], error: null }) };
+      }
+      return Promise.resolve({ data: backend.rpcResult, error: null });
+    },
     auth: {
+      getSession: async () => ({
+        data: { session: backend.signedOut ? null : { user: backend.user } },
+        error: null,
+      }),
       getUser: async () => {
         backend.userReads++;
         return {
@@ -69,7 +80,11 @@ vi.mock("../../src/lib/supabase", () => ({
           read.filters[key] = value;
           return query;
         },
-        or: () => query,
+        or: (expression: string) => {
+          read.filters.or = expression;
+          return query;
+        },
+        range: () => query,
         order: () => query,
         limit: () => query,
         abortSignal: (signal: AbortSignal) => {
@@ -147,6 +162,7 @@ beforeEach(() => {
   backend.upserts = 0;
   backend.subscriptions = 0;
   backend.userReads = 0;
+  backend.receivedReads = 0;
   backend.profileName = "Owner";
   backend.creditWait = null;
   backend.profileWait = null;
@@ -165,13 +181,41 @@ afterEach(() => {
 it.each([
   ["/profile", ["profiles"]],
   ["/credits", ["profiles", "credit_transactions"]],
-  ["/recordings", ["profiles", "submissions", "credit_transactions"]],
+  ["/recordings", ["profiles", "submissions"]],
+  ["/messages/conversation", ["profiles", "submissions"]],
+  ["/recordings/shared", ["profiles"]],
+  ["/clips/shared", ["profiles"]],
+  ["/buy-credits", ["profiles"]],
   ["/share", ["profiles", "submissions"]],
 ])("loads only the data required by %s and handles INITIAL_SESSION once", async (route, tables) => {
   await mount(route as string);
   expect(backend.reads.map((read) => read.table)).toEqual(tables);
+  expect(backend.receivedReads).toBe(route === "/recordings" ? 1 : 0);
   expect(backend.userReads).toBe(1);
   expect(backend.upserts).toBe(0);
+});
+
+it("reuses a verified account across routes and refreshes on expiry and sign-out", async () => {
+  const clock = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
+  await mount("/analytics");
+  await act(async () => navigate("/messages"));
+  expect(backend.reads.map((read) => read.table)).toEqual(["profiles", "submissions"]);
+  expect(backend.reads[1].filters.or).toBe(
+    "and(status.eq.live,is_open_for_more_tests.eq.true),user_id.eq.owner",
+  );
+  await act(async () => backend.authChange!("SIGNED_IN", { user: backend.user }));
+  await act(async () => navigate("/recordings"));
+  expect(backend.userReads).toBe(1);
+  expect(backend.reads.filter(({ table }) => table === "profiles")).toHaveLength(1);
+  expect(backend.receivedReads).toBe(1);
+  clock.mockReturnValue(1_031_000);
+  await act(async () => navigate("/credits"));
+  expect(backend.userReads).toBe(2);
+  expect(backend.reads.filter(({ table }) => table === "profiles")).toHaveLength(2);
+  backend.signedOut = true;
+  await act(async () => backend.authChange!("SIGNED_OUT", null));
+  await act(async () => navigate("/analytics"));
+  expect(screen.getByText("anonymous")).toBeTruthy();
 });
 
 it("Share reads only the owner's submissions, even when ratings are unavailable", async () => {

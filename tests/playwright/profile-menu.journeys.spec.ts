@@ -15,7 +15,12 @@ test.describe("desktop profile dropdown", () => {
     await page.goto("/profile?ds-user=user-mateo");
     const menu = await openProfileMenu(page);
     const navigation = page.getByRole("navigation", { name: "Primary" }).filter({ visible: true });
-    await expect(navigation.getByRole("link")).toHaveText(["Earn", "Share", "Feedback"]);
+    await expect(navigation.getByRole("link")).toHaveText([
+      "Earn",
+      "My tests",
+      "Share",
+      "Feedback",
+    ]);
     await expect(menu.getByRole("menuitem")).toHaveText([
       "Profile",
       "Messages (1)",
@@ -49,8 +54,7 @@ test.describe("desktop profile dropdown", () => {
       ["My reviews", "/submissions"],
       ["Messages (1)", "/messages"],
     ]) {
-      // The submission wizard intentionally hides all navigation, so start each destination
-      // check from the shared shell instead of expecting a menu inside that flow.
+      // Check each destination from the same signed-in profile.
       await page.goto("/profile?ds-user=user-mateo");
       await openProfileMenu(page);
       await menu.getByRole("menuitem", { name: label, exact: true }).click();

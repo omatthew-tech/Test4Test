@@ -10,31 +10,20 @@ async function openNavigation(page: Page) {
   return page.locator(`[id="${id}"]`);
 }
 
-test("visitor menu is compact, accessible, and keeps both auth actions on one row", async ({
-  page,
-}) => {
+test("homepage visitor menu is compact, accessible, and opens My tests", async ({ page }) => {
   await page.goto("/");
   const panel = await openNavigation(page);
-  await expect(panel.getByRole("link")).toHaveText([
-    "Blog",
-    "Get paid to test",
-    "Sign in",
-    "Get started",
-  ]);
+  await expect(panel.getByRole("link")).toHaveText(["Blog", "Get paid to test", "My tests"]);
   const bounds = await panel.boundingBox();
   expect(bounds!.x).toBeGreaterThanOrEqual(16);
   expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(374);
   expect(bounds!.height).toBeLessThan(320);
-  const signIn = await panel.getByRole("link", { name: "Sign in", exact: true }).boundingBox();
-  const start = await panel.getByRole("link", { name: "Get started", exact: true }).boundingBox();
-  expect(signIn!.y).toBe(start!.y);
-  expect(Math.abs(signIn!.width - start!.width)).toBeLessThan(1);
   for (const link of await panel.getByRole("link").all()) {
     expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
   expect((await new AxeBuilder({ page }).include("header").analyze()).violations).toEqual([]);
-  await panel.getByRole("link", { name: "Sign in", exact: true }).click();
-  await expect(page).toHaveURL("/sign-in");
+  await panel.getByRole("link", { name: "My tests", exact: true }).click();
+  await expect(page).toHaveURL("/my-tests");
   await expect(panel).toHaveCount(0);
 });
 
@@ -46,6 +35,7 @@ test("founder menu groups current navigation and all existing account destinatio
   const panel = await openNavigation(page);
   await expect(panel.getByRole("navigation", { name: "Primary" }).getByRole("link")).toHaveText([
     "Earn",
+    "My tests",
     "Share",
     "Feedback",
   ]);

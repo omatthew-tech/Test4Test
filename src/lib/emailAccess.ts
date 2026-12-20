@@ -22,6 +22,12 @@ export function createEmailAccessExchange(initialToken: string) {
     if (!token) throw new EmailAccessError(false, invalidMessage);
     const client = requireSupabase();
     const { data: before } = await client.auth.getSession();
+    if (before.session?.user.is_anonymous) {
+      throw new EmailAccessError(
+        false,
+        "You have an unclaimed guest session in this browser. Claim it from My tests first, or open the email link in another browser.",
+      );
+    }
     const response = await fetch(`${supabaseUrl}/functions/v1/redeem-email-link`, {
       method: "POST",
       cache: "no-store",

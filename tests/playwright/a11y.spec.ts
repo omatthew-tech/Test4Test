@@ -128,7 +128,7 @@ test("home preserves visible keyboard focus", async ({ page }) => {
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "Get free user testing on your web or mobile app",
+      name: "Free user testing in seconds",
     }),
   ).toBeVisible();
   await page.keyboard.press("Tab");

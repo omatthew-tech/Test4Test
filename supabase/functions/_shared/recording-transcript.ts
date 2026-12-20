@@ -25,19 +25,15 @@ export async function readSource(
 ) {
   const response = await admin
     .from("test_responses")
-    .select(`submission_id, feedback_source, ${sourceColumns}`)
+    .select(
+      `submission_id, feedback_source, ${sourceColumns}, submission:submissions!inner(user_id)`,
+    )
     .eq("id", responseId)
     .maybeSingle();
   if (response.error) throw new Error("Recording lookup failed");
   if (!response.data) throw new RecordingTranscriptError("Recording unavailable.", 404);
-  const owner = await admin
-    .from("submissions")
-    .select("user_id")
-    .eq("id", response.data.submission_id)
-    .maybeSingle();
-  if (owner.error) throw new Error("Owner lookup failed");
-  if (owner.data?.user_id !== userId)
-    throw new RecordingTranscriptError("Recording unavailable.", 404);
+  const owner = response.data.submission as unknown as { user_id: string };
+  if (owner?.user_id !== userId) throw new RecordingTranscriptError("Recording unavailable.", 404);
   if (response.data.feedback_source === "earn") {
     const access = await receivedFeedbackAccess(admin, userId, [responseId]);
     if (access.get(responseId) === "locked")
@@ -69,10 +65,10 @@ export async function readRecordingTranscript(
   versionId?: string,
 ) {
   const source = await readSource(admin, userId, responseId, versionId);
-  const query = () => {
+  const query = <Columns extends string>(columns: Columns) => {
     let builder = admin
       .from("recording_transcripts")
-      .select(transcriptColumns)
+      .select(columns)
       .eq("response_id", responseId)
       .eq("owner_user_id", userId)
       .eq("source_bucket", source.bucket)
@@ -80,7 +76,7 @@ export async function readRecordingTranscript(
     if (versionId) builder = builder.eq("version_id", versionId);
     return builder.maybeSingle();
   };
-  const result = await query();
+  const result = await query(transcriptColumns);
   if (result.error) {
     if (versionId && missingSchema(result.error.code))
       throw new RecordingTranscriptError("Recording version unavailable.", 404);
@@ -124,7 +120,7 @@ export async function readRecordingTranscript(
     }
   }
   const freshSource = await readSource(admin, userId, responseId, versionId);
-  const fresh = await query();
+  const fresh = await query("id, updated_at, status");
   if (fresh.error) throw new Error("Transcript verification failed");
   if (
     freshSource.bucket !== source.bucket ||

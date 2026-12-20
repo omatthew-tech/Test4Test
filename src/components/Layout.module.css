@@ -32,6 +32,7 @@
 
 .profileLink,
 .startLink {
+  gap: var(--ds-semantic-space-inline-sm);
   display: inline-flex;
   min-height: var(--ds-semantic-size-control-default);
   align-items: center;
@@ -42,6 +43,15 @@
   text-decoration: none;
 }
 
+.shell[data-route="/"] .profileLink {
+  display: flex;
+}
+.shell[data-route="/"] header nav {
+  margin-inline-start: auto;
+}
+.shell[data-route="/"] header > div > div {
+  max-width: var(--ds-semantic-size-content-container);
+}
 .profileLink {
   border: var(--ds-semantic-border-width-default) solid var(--ds-semantic-color-border-default);
   background: var(--ds-semantic-color-surface-default);

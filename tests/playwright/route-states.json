@@ -120,10 +120,14 @@
     "path": "/test/submission-trail/success?ds-tester=locked"
   },
   {
-    "name": "legacy-my-tests",
+    "name": "my-tests",
     "routePattern": "/my-tests",
-    "path": "/my-tests?ds-user=user-mateo",
-    "redirectOnly": true
+    "path": "/my-tests?ds-user=user-mateo"
+  },
+  {
+    "name": "claim-test",
+    "routePattern": "/claim",
+    "path": "/claim?ds-guest=1"
   },
   {
     "name": "legacy-my-tests-detail",

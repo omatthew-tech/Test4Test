@@ -126,7 +126,7 @@ Deno.serve(async (request) => {
   const { data: responseRow, error: responseError } = await admin
     .from("test_responses")
     .select(
-      "id, submission_id, tester_user_id, feedback_source, duration_seconds, recording_bucket, recording_path, recording_file_name, recording_expires_at, recording_deleted_at",
+      "id, submission_id, tester_user_id, feedback_source, duration_seconds, recording_bucket, recording_path, recording_file_name, recording_expires_at, recording_deleted_at, submission:submissions!inner(user_id, product_name)",
     )
     .eq("id", responseId)
     .single();
@@ -136,18 +136,10 @@ Deno.serve(async (request) => {
   }
 
   let responseRecord = responseRow as ResponseRow;
-
-  const { data: submissionRow, error: submissionError } = await admin
-    .from("submissions")
-    .select("user_id, product_name")
-    .eq("id", responseRecord.submission_id)
-    .single();
-
-  if (submissionError || !submissionRow) {
-    return recordingJson({ error: submissionError?.message ?? "Submission not found." }, 404);
+  const submissionRecord = responseRow.submission as unknown as SubmissionRow;
+  if (!submissionRecord?.user_id) {
+    return recordingJson({ error: "Submission not found." }, 404);
   }
-
-  const submissionRecord = submissionRow as SubmissionRow;
   const isAllowed =
     sharedSource || userId === responseRecord.tester_user_id || userId === submissionRecord.user_id;
 

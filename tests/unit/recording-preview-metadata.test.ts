@@ -3,7 +3,7 @@ import { afterAll, beforeEach, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({
   user: { id: "owner" } as { id: string } | null,
-  submissions: [{ id: "app", product_name: "Example" }],
+  submission: { user_id: "owner", product_name: "Example" },
   scope: [] as unknown[][],
   access: vi.fn(),
   imageWork: vi.fn(),
@@ -16,7 +16,10 @@ vi.mock("../../supabase/functions/_shared/response-recordings.ts", () => ({
     auth: { getUser: async () => ({ data: { user: api.user }, error: null }) },
     from: (table: string) => {
       const query = {
-        select: () => query,
+        select: (columns: string) => {
+          api.scope.push([table, "select", columns]);
+          return query;
+        },
         eq: (...args: unknown[]) => {
           api.scope.push([table, "eq", ...args]);
           return query;
@@ -35,25 +38,24 @@ vi.mock("../../supabase/functions/_shared/response-recordings.ts", () => ({
         then: (resolve: (value: unknown) => unknown) =>
           resolve({
             error: null,
-            data:
-              table === "submissions"
-                ? api.submissions
-                : [
-                    {
-                      id: "free",
-                      submission_id: "app",
-                      feedback_source: "direct",
-                      submitted_at: "2026-10-26",
-                      duration_seconds: 60,
-                    },
-                    {
-                      id: "locked",
-                      submission_id: "app",
-                      feedback_source: "earn",
-                      submitted_at: "2026-10-25",
-                      duration_seconds: 60,
-                    },
-                  ],
+            data: [
+              {
+                id: "free",
+                submission: api.submission,
+                submission_id: "app",
+                feedback_source: "direct",
+                submitted_at: "2026-10-26",
+                duration_seconds: 60,
+              },
+              {
+                id: "locked",
+                submission: api.submission,
+                submission_id: "app",
+                feedback_source: "earn",
+                submitted_at: "2026-10-25",
+                duration_seconds: 60,
+              },
+            ],
           }),
       };
       return query;
@@ -86,7 +88,7 @@ await import(modulePath);
 afterAll(() => vi.unstubAllGlobals());
 beforeEach(() => {
   api.user = { id: "owner" };
-  api.submissions = [{ id: "app", product_name: "Example" }];
+  api.submission = { user_id: "owner", product_name: "Example" };
   api.scope = [];
   api.access.mockReset().mockResolvedValue(new Map([["locked", "locked"]]));
   api.imageWork.mockReset().mockResolvedValue(new Map());
@@ -109,8 +111,10 @@ it("keeps ownership, deletion and locked-feedback boundaries without thumbnail w
   const response = await request();
   expect(response.status).toBe(200);
   const body = await response.json();
-  expect(api.scope).toContainEqual(["submissions", "eq", "user_id", "owner"]);
-  expect(api.scope).toContainEqual(["test_responses", "in", "submission_id", ["app"]]);
+  expect(api.scope).toContainEqual(["test_responses", "eq", "submission.user_id", "owner"]);
+  expect(api.scope.filter(([, op]) => op === "select")).toEqual([
+    ["test_responses", "select", expect.stringContaining("submission:submissions!inner")],
+  ]);
   expect(api.scope).toContainEqual(["test_responses", "is", "recording_deleted_at", null]);
   expect(api.access).toHaveBeenCalledWith(expect.anything(), "owner", ["locked"]);
   expect(body.recordings).toEqual([
@@ -128,6 +132,10 @@ it("keeps ownership, deletion and locked-feedback boundaries without thumbnail w
     }),
   ]);
   expect(api.imageWork).not.toHaveBeenCalled();
+});
+it("omits rows if the embedded submission belongs to another account", async () => {
+  api.submission.user_id = "another-owner";
+  expect((await (await request()).json()).recordings).toEqual([]);
 });
 it("fails closed when feedback access cannot be verified", async () => {
   api.access.mockRejectedValue(new Error("database unavailable"));

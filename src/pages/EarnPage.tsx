@@ -365,6 +365,8 @@ function EarnPageContent() {
       mounted.current = false;
     };
   }, []);
+  // A direct Edit action takes priority. Resume Earn setup when the editor closes.
+  const showEarnSetup = !editSubmissionId && accountPreferencesReady;
   const isWelcomeTourOpen =
     currentUser?.accountType === "founder" && welcomeTourStatus === "pending";
   const onboardingObscuresPage =
@@ -1763,7 +1765,7 @@ function EarnPageContent() {
         )}
       </div>
 
-      {isWelcomeTourOpen && accountPreferencesReady ? (
+      {isWelcomeTourOpen && showEarnSetup ? (
         <FounderWelcomeTour
           appName={
             privatePlacementSubmission?.productName ||
@@ -1779,7 +1781,7 @@ function EarnPageContent() {
           onFinish={finishWelcomeTour}
         />
       ) : null}
-      {isPlatformModalOpen && accountPreferencesReady && !isWelcomeTourOpen ? (
+      {isPlatformModalOpen && showEarnSetup && !isWelcomeTourOpen ? (
         <EarnPlatformModal
           selectedProductTypes={pendingProductTypes}
           isSaving={isSavingPlatformPreferences}
@@ -1789,7 +1791,7 @@ function EarnPageContent() {
           onConfirm={confirmPlatformSelection}
         />
       ) : null}
-      {!isTester && editingVisibilitySubmission && !onboardingObscuresPage ? (
+      {!isTester && editingVisibilitySubmission && (editSubmissionId || !onboardingObscuresPage) ? (
         <EditSubmissionModal
           submissions={ownedSubmissions}
           activeSubmissionId={activeEarnSubmissionId}
@@ -2014,8 +2016,10 @@ function EarnVisibilityPanel({
           ) : (
             <div className="earn-visibility__rank-value">
               <strong>
-                <span className="ds-sr-only">Rank </span>
-                {rankValue}
+                <span className="ds-sr-only">
+                  {summary ? "Rank " : error ? "Rank unavailable" : "Loading Rank"}
+                </span>
+                {summary ? rankValue : <span aria-hidden="true">{rankValue}</span>}
               </strong>
             </div>
           )}

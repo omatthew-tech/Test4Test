@@ -6,10 +6,13 @@ All workflows use exports from `@test4test/design-system`, semantic tokens, expl
 
 ## Create and share a test
 
-- Use a visible heading and a short, persistent-draft flow for app details, destination links, and 1–5 ordered task instructions.
+- Start with the public app link. Preserve an unfinished draft and offer Continue draft on Home.
+- Let the owner write 1–5 ordered tasks or review three AI suggestions in Instructions. Preserve manual steps when suggesting an app name and description. Review lets the owner edit app details and links. Back returns to Instructions to edit tasks. Allow manual completion if the website is unavailable.
 - State that screen and microphone recording are required before publishing.
 - Do not offer questionnaire, AI-question, custom-question, or written-follow-up modes for a new test.
 - After publishing, show the public test URL in a labelled read-only field with copy feedback in a live region.
+- Offer email verification and Skip for now to guests. Keep the browser-access warning visible with both actions. A verified owner can continue straight to Earn.
+- In My tests, separate recent creations and My reviews from public search. Show claim actions only for the guest who owns the test. Require explicit confirmation after verification before merging accounts.
 - Keep public test sharing visually and semantically distinct from public clip sharing.
 
 ## Earn and record

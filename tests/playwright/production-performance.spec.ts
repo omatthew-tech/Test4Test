@@ -38,7 +38,9 @@ for (const width of [390, 1440]) {
     await page.screenshot({ path: testInfo.outputPath("sign-in-recovery.png"), fullPage: true });
     await page.getByRole("link", { name: "Sign up", exact: true }).click();
     await expect(page).toHaveURL(/\/submit$/);
-    await expect(page.getByRole("textbox", { name: "App name" })).toBeVisible();
+    await expect(
+      page.getByRole("textbox", { name: "Paste your app, website or prototype link" }),
+    ).toBeVisible();
   });
 
   for (const path of [
@@ -91,6 +93,191 @@ for (const width of [390, 1440]) {
         contentType: "image/png",
       });
     });
+  }
+
+  for (const existing of [false, true]) {
+    test(
+      "publishes before signup and " +
+        (existing
+          ? "confirms a verified founder merge at "
+          : "converts the same guest through email verification at ") +
+        width,
+      async ({ page }) => {
+        await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+        const guestId = "19720f20-b72f-402f-844b-63788170617a";
+        const ownerId = existing ? "19720f20-b72f-402f-844b-63788170617b" : guestId;
+        const testId = "c39091d0-21e1-4d39-89a0-c103462fd6ac";
+        const created_at = "2026-11-05T12:00:00.000Z";
+        let guest = true;
+        let accounts = 0;
+        let publications = 0;
+        let merges = 0;
+        const session = (anonymous = guest) => {
+          const id = anonymous ? guestId : ownerId;
+          const expires = Math.floor(Date.now() / 1000) + 3600;
+          const access_token = [
+            "eyJhbGciOiJIUzI1NiJ9",
+            Buffer.from(
+              JSON.stringify({ sub: id, exp: expires, is_anonymous: anonymous }),
+            ).toString("base64url"),
+            "c2lnbmF0dXJl",
+          ].join(".");
+          return {
+            access_token,
+            refresh_token: "test-only",
+            expires_in: 3600,
+            expires_at: expires,
+            token_type: "bearer",
+            user: {
+              id,
+              created_at,
+              aud: "authenticated",
+              role: "authenticated",
+              app_metadata: {},
+              user_metadata: {},
+              is_anonymous: anonymous,
+              ...(!anonymous
+                ? { email: "owner@example.test", email_confirmed_at: created_at }
+                : {}),
+            },
+          };
+        };
+        await page.routeWebSocket(/wss:\/\/.*\.supabase\.co/, () => {});
+        await page.route("**/functions/v1/generate-test-draft", async (r) => {
+          expect(r.request().postDataJSON()).toEqual({
+            url: "https://shop.example",
+            includeSteps: false,
+          });
+          await r.fulfill({
+            json: {
+              productName: "Market",
+              description: "Buy seasonal fruit.",
+              instructionSteps: [],
+            },
+          });
+        });
+        await page.route("**/auth/v1/**", async (r) => {
+          const url = new URL(r.request().url());
+          if (url.pathname.endsWith("/signup")) {
+            accounts++;
+            await r.fulfill({ json: session() });
+            return;
+          }
+          if (url.pathname.endsWith("/user")) {
+            if (existing && r.request().method() === "PUT") {
+              await r.fulfill({
+                status: 422,
+                json: { error_code: "email_exists", msg: "Email is already registered." },
+              });
+              return;
+            }
+            await r.fulfill({ json: session().user });
+            return;
+          }
+          if (url.pathname.endsWith("/otp")) {
+            expect(r.request().postDataJSON()).toMatchObject({
+              email: "owner@example.test",
+              create_user: false,
+            });
+            await r.fulfill({ json: {} });
+            return;
+          }
+          if (url.pathname.endsWith("/verify")) {
+            expect(r.request().postDataJSON()).toMatchObject({
+              type: existing ? "email" : "email_change",
+              email: "owner@example.test",
+              token: "123456",
+            });
+            if (existing) {
+              await r.fulfill({ json: session(false) });
+              return;
+            }
+            guest = false;
+          }
+          await r.fulfill({ json: session() });
+        });
+        await page.route("**/functions/v1/claim-guest-test", async (r) => {
+          const token = r.request().headers().authorization?.replace("Bearer ", "");
+          const identity = (jwt: string) =>
+            JSON.parse(Buffer.from(jwt.split(".")[1], "base64url").toString("utf8")).sub;
+          expect(identity(token!)).toBe(guestId);
+          expect(identity(r.request().postDataJSON().destinationToken)).toBe(ownerId);
+          merges++;
+          guest = false;
+          await r.fulfill({ json: { ownerId } });
+        });
+        await page.route("**/rest/v1/profiles**", (r) =>
+          r.fulfill({
+            json: [
+              {
+                id: guest ? guestId : ownerId,
+                email: guest ? null : "owner@example.test",
+                display_name: guest ? "Guest" : "Owner",
+                created_at,
+                account_type: "founder",
+                ban_status: "clear",
+              },
+            ],
+          }),
+        );
+        await page.route("**/rest/v1/submissions**", (r) =>
+          r.fulfill({
+            json: publications
+              ? [
+                  {
+                    id: testId,
+                    user_id: guest ? guestId : ownerId,
+                    product_name: "Market",
+                    created_at,
+                    status: "live",
+                    is_open_for_more_tests: true,
+                    requires_recording: true,
+                    public_share_slug: "market-2",
+                    access_links: { website: "https://shop.example" },
+                    instruction_steps: ["Compare prices."],
+                  },
+                ]
+              : [],
+          }),
+        );
+        await page.route("**/rest/v1/rpc/publish_recording_test", async (r) => {
+          expect(r.request().postDataJSON()).toMatchObject({
+            p_product_name: "Market",
+            p_instruction_steps: ["Compare prices."],
+            p_expected_owner: null,
+          });
+          publications++;
+          await r.fulfill({ json: { id: testId, slug: "market-2" } });
+        });
+        await page.goto("/");
+        await page.locator("#home-url").fill("shop.example");
+        await page.getByRole("button", { name: "Generate test" }).click();
+        await page.getByLabel("Step 1").fill("Compare prices.");
+        await page.getByRole("button", { name: "Review test" }).click();
+        await expect(page.locator("#app-name")).toHaveValue("Market");
+        expect(accounts).toBe(0);
+        await page.getByRole("button", { name: "Create my test" }).click();
+        await expect(page.getByLabel("Share test link")).toHaveValue(/\/test\/market-2$/);
+        await page.reload();
+        await expect(page.getByLabel("Share test link")).toHaveValue(/\/test\/market-2$/);
+        await page.getByRole("button", { name: "Sign up with email" }).click();
+        await page.getByLabel("Email address").fill("owner@example.test");
+        await page.getByRole("button", { name: "Send one-time code" }).click();
+        await page.getByLabel("One-time passcode").fill("123456");
+        await page.getByRole("button", { name: "Verify and continue" }).click();
+        if (existing) {
+          await expect(page.getByRole("heading", { name: "Combine your tests?" })).toBeVisible();
+          expect(guest).toBe(true);
+          expect(merges).toBe(0);
+          await page.getByRole("button", { name: "Combine tests and credits" }).click();
+        }
+        await expect(page).toHaveURL(/\/earn$/);
+        expect(merges).toBe(existing ? 1 : 0);
+        expect(guest).toBe(false);
+        expect(accounts).toBe(1);
+        expect(publications).toBe(1);
+      },
+    );
   }
 }
 

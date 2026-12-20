@@ -4,6 +4,7 @@ import {
   ChartNoAxesCombined,
   Coins,
   HandCoins,
+  FolderOpen,
   ListChecks,
   MessageCircle,
   LogOut,
@@ -90,7 +91,7 @@ export function AppShell({
   variant?: "default" | "marketing";
   hideMemberChrome?: boolean;
   hideSiteHeader?: boolean;
-  contentWidth?: "container" | "viewport";
+  contentWidth?: "container" | "viewport" | "data";
   headerAlignment?: "start" | "center";
   children: ReactNode;
 }) {
@@ -102,6 +103,7 @@ export function AppShell({
   const { signOut } = useAppActions();
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
+  const isHome = location.pathname === "/";
   const showMemberNav = Boolean(currentUser) && !hideMemberChrome;
 
   const memberItems =
@@ -109,6 +111,7 @@ export function AppShell({
       ? [{ to: "/earn", label: "Earn", icon: <Coins /> }]
       : [
           { to: "/earn", label: "Earn", icon: <Coins /> },
+          { to: "/my-tests", label: "My tests", icon: <FolderOpen /> },
           { to: "/share", label: "Share", icon: <Share2 /> },
           { to: "/analytics", label: "Feedback", icon: <ChartNoAxesCombined /> },
         ];
@@ -155,7 +158,9 @@ export function AppShell({
     return search ? `${to}?${search}` : to;
   };
   const accountDestinations = [
-    { id: "profile", label: "Profile", to: accountHref("/profile"), icon: <UserRound /> },
+    ...(currentUser?.isGuest
+      ? [{ id: "claim", label: "Claim with email", to: "/claim", icon: <UserRound /> }]
+      : [{ id: "profile", label: "Profile", to: accountHref("/profile"), icon: <UserRound /> }]),
     {
       id: "messages",
       label: unreadCount ? `Messages (${unreadCount})` : "Messages",
@@ -197,6 +202,7 @@ export function AppShell({
     },
   };
 
+  const accountActions = currentUser?.isGuest ? [] : [signOutItem];
   const renderProfileMenu = () => (
     <Menu
       key={`${location.key}-${currentUser?.id}`}
@@ -212,13 +218,18 @@ export function AppShell({
           ...item,
           onSelect: () => navigate(to),
         })),
-        signOutItem,
+        ...accountActions,
       ]}
     />
   );
 
   const navigationActions = hideMemberChrome ? null : currentUser ? (
     renderProfileMenu()
+  ) : isHome ? (
+    <NavLink to="/my-tests" className={styles.profileLink}>
+      <FolderOpen size={20} aria-hidden="true" />
+      My tests
+    </NavLink>
   ) : (
     <Cluster gap="sm">
       <NavLink to="/sign-in" className={styles.profileLink}>
@@ -262,7 +273,9 @@ export function AppShell({
             <TopNavigation
               items={showMemberNav ? memberItems : guestItems}
               actions={navigationActions}
-              mobileAccountItems={showMemberNav ? [...accountDestinations, signOutItem] : undefined}
+              mobileAccountItems={
+                showMemberNav ? [...accountDestinations, ...accountActions] : undefined
+              }
             />
           </div>
         ) : undefined
@@ -270,7 +283,11 @@ export function AppShell({
       mainClassName={styles.main}
       footer={variant === "marketing" ? <SiteFooter /> : undefined}
     >
-      {contentWidth === "viewport" ? content : <Container>{content}</Container>}
+      {contentWidth === "viewport" ? (
+        content
+      ) : (
+        <Container size={contentWidth === "data" ? "data" : "full"}>{content}</Container>
+      )}
     </DesignSystemApplicationShell>
   );
 }

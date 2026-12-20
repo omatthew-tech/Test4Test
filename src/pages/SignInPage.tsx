@@ -6,7 +6,6 @@ import { AppShell } from "../components/Layout";
 import { VerificationFlowShell } from "../components/VerificationFlowShell";
 import { useAppState } from "../context/AppStateContext";
 import { isTestAccountEmail } from "../lib/supabase";
-import { wait } from "../lib/timing";
 import styles from "./AuthPage.module.css";
 
 function sanitizeReturnTo(value: string | null) {
@@ -41,9 +40,16 @@ export function SignInPage() {
 
   useEffect(() => {
     if (currentUser) {
-      navigate(currentUser.banStatus === "banned" ? "/banned" : (returnTo ?? "/earn"), {
-        replace: true,
-      });
+      navigate(
+        currentUser.banStatus === "banned"
+          ? "/banned"
+          : currentUser.isGuest
+            ? "/claim?existing=1"
+            : (returnTo ?? "/earn"),
+        {
+          replace: true,
+        },
+      );
     }
   }, [currentUser, navigate, returnTo]);
 
@@ -64,11 +70,11 @@ export function SignInPage() {
 
     setIsSendingCode(true);
     try {
-      const waitForSendUi = isTestAccountEmail(nextEmail) ? Promise.resolve() : wait(5000);
-      await Promise.all([requestOtp(nextEmail, { intent: "sign_in" }), waitForSendUi]);
+      await requestOtp(nextEmail, { intent: "sign_in" });
       setEmail(nextEmail);
       setHasRequestedCode(true);
-      setCode("");
+      // A resend should only clear the old code, never a new entry made while sending.
+      setCode((current) => (current === code ? "" : current));
       setMessage(
         isTestAccountEmail(nextEmail)
           ? "Enter the configured test account passcode."

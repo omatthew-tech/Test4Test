@@ -1,17 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-const homeFeedbackQuotes = [
-  "“I knew exactly what to do next”",
-  "“The save button was easy to miss”",
-  "“The sign-up flow felt quick”",
-  "“I wanted clearer pricing”",
-  "“The navigation made sense”",
-  "“I wasn’t sure my changes saved”",
-  "“The page felt fast and focused”",
-  "“I’d make the main action stand out”",
-] as const;
-
 test.beforeEach(async ({ page }) => {
   await page.route(/https:\/\/[^/]*\.supabase\.co\//, (route) => {
     throw new Error(`Design-system journeys must not contact Supabase: ${route.request().url()}`);
@@ -36,15 +25,15 @@ test("selected Get paid to test navigation returns to the home page", async ({ p
   ).not.toHaveAttribute("aria-current", "page");
 });
 
-test("home starts a named submission without losing the draft", async ({ page }) => {
+test("home starts a URL draft and preserves it when returning", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("textbox", { name: "App name" }).fill("Checkout audit");
-  await page
-    .getByRole("region", { name: "Get free user testing on your web or mobile app" })
-    .getByRole("button", { name: "Get started" })
-    .click();
-  await expect(page).toHaveURL(/\/submit(?:\?|$)/);
-  await expect(page.getByRole("textbox", { name: "App name" })).toHaveValue("Checkout audit");
+  await page.locator("#home-url").fill("checkout.example");
+  await page.locator("#home-url").press("Enter");
+  await expect(page).toHaveURL(/\/submit$/);
+  await page.getByLabel("Step 1").fill("Find the delivery cost.");
+  await page.goto("/");
+  await page.getByRole("link", { name: "Continue draft" }).click();
+  await expect(page.getByLabel("Step 1")).toHaveValue("Find the delivery cost.");
 });
 
 for (const viewport of [
@@ -154,11 +143,11 @@ test("home managed recruitment shows first-time business owners after testable p
   await expect(page).toHaveURL(/\/submit$/);
 });
 
-test("home managed recruitment starts a named test from a phone", async ({ page }) => {
+test("home managed recruitment uses the app link from a phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await page.getByRole("textbox", { name: "App name" }).fill("Shipping labels");
+  await page.locator("#home-url").fill("shipping.example");
 
   const section = page.getByTestId("home-managed-recruitment-section");
   const action = section.getByRole("button", { name: "Try now", exact: true });
@@ -166,8 +155,34 @@ test("home managed recruitment starts a named test from a phone", async ({ page 
   await expect(action).toBeInViewport({ ratio: 1 });
   await action.focus();
   await action.press("Enter");
-  await expect(page).toHaveURL(/\/submit\?productName=Shipping%20labels$/);
-  await expect(page.getByRole("textbox", { name: "App name" })).toHaveValue("Shipping labels");
+  await expect(page).toHaveURL(/\/submit$/);
+  await expect(page.getByText("https://shipping.example")).toBeVisible();
+});
+
+test("home FAQ opens one answer at a time and supports keyboard navigation", async ({ page }) => {
+  await page.goto("/");
+  const faq = page.getByRole("region", { name: "Frequently asked questions" });
+  const questions = faq.locator("summary");
+  const answers = faq.locator("details p");
+  await expect(questions).toHaveCount(6);
+  await expect(questions.first()).toHaveText("Is Test4Test free to use?");
+  await expect(answers.first()).toBeVisible();
+  await expect(faq.locator("details[open]")).toHaveCount(1);
+
+  await questions.nth(1).click();
+  await expect(answers.first()).toBeHidden();
+  await expect(answers.nth(1)).toBeVisible();
+  await questions.nth(1).press("Tab");
+  await expect(questions.nth(2)).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(answers.nth(1)).toBeHidden();
+  await expect(answers.nth(2)).toBeVisible();
+  await page.keyboard.press("Space");
+  await expect(faq.locator("details[open]")).toHaveCount(0);
+  await expect(faq.getByRole("link", { name: "Email us" })).toHaveAttribute(
+    "href",
+    "mailto:support@test4test.io",
+  );
 });
 
 test("home Trusted by section shows six Earn cards in an accessible horizontal loop", async ({
@@ -507,368 +522,6 @@ test("home Trusted by long titles fit beside logos and keep equal card heights",
   }
 });
 
-test("home hover feedback pauses before continuing without repeating while hovered", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-  });
-
-  const panel = page.getByTestId("home-hero-panel");
-  const quote = page.getByTestId("home-hover-feedback");
-  const quoteParticles = page.getByTestId("home-hover-feedback-particle");
-  const panelBounds = await panel.boundingBox();
-  if (!panelBounds) throw new Error("Expected the home hero panel to have layout bounds.");
-
-  await page.mouse.move(0, 0);
-  const entryPoint = {
-    x: panelBounds.x + 8,
-    y: panelBounds.y + 8,
-  };
-  await page.mouse.move(entryPoint.x, entryPoint.y);
-
-  await expect(quote).toBeVisible();
-  await expect(quote).toHaveAttribute("aria-hidden", "true");
-  await expect(quote).toHaveAttribute("data-phase", "visible");
-  await expect(quote).toHaveCSS("pointer-events", "none");
-  await expect(quote).toHaveCSS("transition-property", "opacity");
-  await expect(quoteParticles).toHaveCount(12);
-  await quote.evaluate((element) => {
-    const fadeState = window as Window & {
-      __homeFeedbackFadeState?: {
-        elapsedMilliseconds: number | null;
-        nextAddedAt: number | null;
-        removedAt: number | null;
-        started: boolean;
-        visibleAt: number;
-      };
-    };
-    fadeState.__homeFeedbackFadeState = {
-      elapsedMilliseconds: null,
-      nextAddedAt: null,
-      removedAt: null,
-      started: false,
-      visibleAt: performance.now(),
-    };
-
-    const panelElement = element.parentElement;
-    const quoteCycleObserver = new MutationObserver(() => {
-      const currentFadeState = fadeState.__homeFeedbackFadeState;
-      if (!currentFadeState || !panelElement) return;
-
-      const currentQuote = panelElement.querySelector('[data-testid="home-hover-feedback"]');
-      if (!currentQuote && currentFadeState.removedAt === null) {
-        currentFadeState.removedAt = performance.now();
-      } else if (
-        currentQuote &&
-        currentFadeState.removedAt !== null &&
-        currentFadeState.nextAddedAt === null
-      ) {
-        currentFadeState.nextAddedAt = performance.now();
-        quoteCycleObserver.disconnect();
-      }
-    });
-    if (panelElement) quoteCycleObserver.observe(panelElement, { childList: true });
-
-    element.addEventListener(
-      "transitionrun",
-      () => {
-        const currentFadeState = fadeState.__homeFeedbackFadeState;
-        if (!currentFadeState) return;
-        currentFadeState.elapsedMilliseconds = performance.now() - currentFadeState.visibleAt;
-        currentFadeState.started = true;
-      },
-      { once: true },
-    );
-  });
-
-  const entranceMotion = await quote.evaluate((element) => {
-    const particles = Array.from(
-      element.querySelectorAll<HTMLElement>('[data-testid="home-hover-feedback-particle"]'),
-    );
-    const quoteText = element.querySelector<HTMLElement>(
-      '[data-testid="home-hover-feedback-text"]',
-    );
-    const rootStyles = window.getComputedStyle(document.documentElement);
-    const accentColorProbe = document.createElement("span");
-    accentColorProbe.style.color = rootStyles
-      .getPropertyValue("--ds-semantic-color-action-primary")
-      .trim();
-    document.body.append(accentColorProbe);
-    const accentColor = window.getComputedStyle(accentColorProbe).color;
-    accentColorProbe.remove();
-    const quoteAnimations = quoteText?.getAnimations() ?? [];
-    const particleAnimations = particles.flatMap((particle) => particle.getAnimations());
-
-    return {
-      accentColor,
-      quoteAnimationDurations: quoteAnimations.map(
-        (animation) => Number(animation.effect?.getTiming().duration) || 0,
-      ),
-      particleAnimationDurations: particleAnimations.map(
-        (animation) => Number(animation.effect?.getTiming().duration) || 0,
-      ),
-      particleColors: particles.map(
-        (particle) => window.getComputedStyle(particle).backgroundColor,
-      ),
-    };
-  });
-  expect(entranceMotion.quoteAnimationDurations).toHaveLength(1);
-  expect(entranceMotion.quoteAnimationDurations[0]).toBeGreaterThan(0);
-  expect(entranceMotion.quoteAnimationDurations[0]).toBeLessThanOrEqual(200);
-  expect(entranceMotion.particleAnimationDurations).toHaveLength(12);
-  expect(entranceMotion.particleAnimationDurations.every((duration) => duration > 0)).toBe(true);
-  expect(entranceMotion.particleAnimationDurations.every((duration) => duration <= 200)).toBe(true);
-  expect(entranceMotion.particleColors.every((color) => color === entranceMotion.accentColor)).toBe(
-    true,
-  );
-  await page.waitForTimeout(200);
-  await expect(quoteParticles.first()).toHaveCSS("opacity", "0");
-
-  const firstText = (await quote.textContent()) ?? "";
-  expect(homeFeedbackQuotes).toContain(firstText);
-
-  const firstQuoteBounds = await quote.boundingBox();
-  if (!firstQuoteBounds) throw new Error("Expected the feedback quote to have layout bounds.");
-
-  expect(firstQuoteBounds.x).toBeGreaterThanOrEqual(panelBounds.x - 1);
-  expect(firstQuoteBounds.x + firstQuoteBounds.width).toBeLessThanOrEqual(
-    panelBounds.x + panelBounds.width + 1,
-  );
-  expect(firstQuoteBounds.y).toBeGreaterThan(entryPoint.y);
-  expect(firstQuoteBounds.y + firstQuoteBounds.height).toBeLessThanOrEqual(
-    panelBounds.y + panelBounds.height + 1,
-  );
-
-  const quoteInterceptsPointer = await quote.evaluate((element) => {
-    const bounds = element.getBoundingClientRect();
-    const hitTarget = document.elementFromPoint(
-      bounds.x + bounds.width / 2,
-      bounds.y + bounds.height / 2,
-    );
-    return hitTarget === element || (hitTarget !== null && element.contains(hitTarget));
-  });
-  expect(quoteInterceptsPointer).toBe(false);
-
-  const continuationPoint = {
-    x: panelBounds.x + panelBounds.width - 8,
-    y: panelBounds.y + panelBounds.height / 2,
-  };
-  await page.mouse.move(continuationPoint.x, continuationPoint.y);
-  await expect(quote).toHaveCount(1);
-  await expect(quote).toHaveText(firstText);
-
-  const fixedQuoteBounds = await quote.boundingBox();
-  if (!fixedQuoteBounds) throw new Error("Expected the feedback quote to remain visible.");
-  expect(Math.abs(fixedQuoteBounds.x - firstQuoteBounds.x)).toBeLessThan(1);
-  expect(Math.abs(fixedQuoteBounds.y - firstQuoteBounds.y)).toBeLessThan(1);
-
-  await expect
-    .poll(
-      () =>
-        page.evaluate(
-          () =>
-            (
-              window as Window & {
-                __homeFeedbackFadeState?: { started: boolean };
-              }
-            ).__homeFeedbackFadeState?.started ?? false,
-        ),
-      { timeout: 3_000 },
-    )
-    .toBe(true);
-  const fadeElapsedMilliseconds = await page.evaluate(
-    () =>
-      (
-        window as Window & {
-          __homeFeedbackFadeState?: { elapsedMilliseconds: number | null };
-        }
-      ).__homeFeedbackFadeState?.elapsedMilliseconds ?? 0,
-  );
-  expect(fadeElapsedMilliseconds).toBeGreaterThanOrEqual(1_700);
-  await expect
-    .poll(
-      () =>
-        page.evaluate(
-          () =>
-            (
-              window as Window & {
-                __homeFeedbackFadeState?: { removedAt: number | null };
-              }
-            ).__homeFeedbackFadeState?.removedAt ?? null,
-        ),
-      { timeout: 1_000 },
-    )
-    .not.toBeNull();
-  await page.waitForTimeout(500);
-  await expect(quote).toHaveCount(0);
-  await expect
-    .poll(
-      async () => {
-        const currentText = await quote.evaluateAll((elements) => elements[0]?.textContent ?? "");
-        return (
-          currentText !== firstText &&
-          homeFeedbackQuotes.includes(currentText as (typeof homeFeedbackQuotes)[number])
-        );
-      },
-      { timeout: 2_000 },
-    )
-    .toBe(true);
-  await expect(quote).toBeVisible();
-  await expect(quote).toHaveCount(1);
-
-  const secondText = (await quote.textContent()) ?? "";
-  expect(homeFeedbackQuotes).toContain(secondText);
-  expect(secondText).not.toBe(firstText);
-
-  const cyclePauseMilliseconds = await page.evaluate(() => {
-    const cycleState = (
-      window as Window & {
-        __homeFeedbackFadeState?: {
-          nextAddedAt: number | null;
-          removedAt: number | null;
-        };
-      }
-    ).__homeFeedbackFadeState;
-    if (!cycleState || cycleState.nextAddedAt === null || cycleState.removedAt === null) return 0;
-    return cycleState.nextAddedAt - cycleState.removedAt;
-  });
-  expect(cyclePauseMilliseconds).toBeGreaterThanOrEqual(900);
-  expect(cyclePauseMilliseconds).toBeLessThan(2_000);
-
-  const secondQuoteBounds = await quote.boundingBox();
-  if (!secondQuoteBounds) throw new Error("Expected the second quote to have layout bounds.");
-  expect(secondQuoteBounds.x).toBeGreaterThanOrEqual(panelBounds.x - 1);
-  expect(secondQuoteBounds.x + secondQuoteBounds.width).toBeLessThanOrEqual(
-    panelBounds.x + panelBounds.width + 1,
-  );
-  expect(secondQuoteBounds.y + secondQuoteBounds.height).toBeLessThanOrEqual(continuationPoint.y);
-
-  const textbox = page.getByRole("textbox", { name: "App name" });
-  await textbox.click();
-  await textbox.fill("Hover feedback test");
-  await panel.getByRole("button", { name: "Get started" }).click();
-  await expect(page).toHaveURL(/\/submit\?productName=Hover%20feedback%20test$/);
-});
-
-test("home hover feedback stays outside the centered hero content", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-  });
-
-  const panel = page.getByTestId("home-hero-panel");
-  const exclusion = page.getByTestId("home-hero-feedback-exclusion");
-  const quote = page.getByTestId("home-hover-feedback");
-  const panelBounds = await panel.boundingBox();
-  const exclusionBounds = await exclusion.boundingBox();
-  if (!panelBounds || !exclusionBounds) {
-    throw new Error("Expected the home hero and its feedback exclusion zone to have bounds.");
-  }
-
-  await page.mouse.move(0, 0);
-  await page.mouse.move(
-    exclusionBounds.x + exclusionBounds.width / 2,
-    exclusionBounds.y + exclusionBounds.height / 2,
-  );
-  await page.waitForTimeout(50);
-  await expect(quote).toHaveCount(0);
-
-  await page.mouse.move(panelBounds.x + 8, panelBounds.y + 8);
-  await expect(quote).toBeVisible();
-
-  await page.mouse.move(
-    exclusionBounds.x + exclusionBounds.width / 2,
-    exclusionBounds.y + exclusionBounds.height / 2,
-  );
-  await expect(quote).toHaveCount(0);
-  await page.waitForTimeout(1_100);
-  await expect(quote).toHaveCount(0);
-
-  await page.mouse.move(panelBounds.x + panelBounds.width - 8, panelBounds.y + 8);
-  await expect(quote).toBeVisible();
-});
-
-test("home hover feedback stays inactive while the page is scrolled", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
-
-  const panel = page.getByTestId("home-hero-panel");
-  const quote = page.getByTestId("home-hover-feedback");
-  const panelBounds = await panel.boundingBox();
-  if (!panelBounds) throw new Error("Expected the home hero panel to have layout bounds.");
-
-  await page.mouse.move(0, 0);
-  await page.mouse.move(panelBounds.x + 8, panelBounds.y + 8);
-  await expect(quote).toBeVisible();
-
-  await page.evaluate(() => window.scrollTo(0, 1));
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-  await expect(quote).toHaveCount(0);
-  await page.waitForTimeout(1_100);
-  await expect(quote).toHaveCount(0);
-
-  await page.mouse.move(panelBounds.x + panelBounds.width - 8, panelBounds.y + 8);
-  await page.waitForTimeout(50);
-  await expect(quote).toHaveCount(0);
-
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
-  await expect(quote).toBeVisible();
-});
-
-test("home hover feedback ignores touch-like and pen pointer entry", async ({ page }) => {
-  await page.goto("/");
-
-  const panel = page.getByTestId("home-hero-panel");
-  const quote = page.getByTestId("home-hover-feedback");
-  const panelBounds = await panel.boundingBox();
-  if (!panelBounds) throw new Error("Expected the home hero panel to have layout bounds.");
-
-  for (const [index, pointerType] of ["touch", "pen"].entries()) {
-    const eventInit = {
-      bubbles: true,
-      cancelable: true,
-      clientX: panelBounds.x + panelBounds.width / 2,
-      clientY: panelBounds.y + panelBounds.height / 2,
-      composed: true,
-      isPrimary: true,
-      pointerId: index + 10,
-      pointerType,
-    };
-
-    await panel.dispatchEvent("pointerover", eventInit);
-    await page.waitForTimeout(50);
-    await expect(quote).toHaveCount(0);
-    await panel.dispatchEvent("pointerout", eventInit);
-  }
-
-  await page.mouse.move(0, 0);
-  await page.mouse.move(panelBounds.x + 8, panelBounds.y + 8);
-  await expect(quote).toBeVisible();
-});
-
-test("home hover feedback is suppressed for reduced motion", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
-
-  const panel = page.getByTestId("home-hero-panel");
-  const quote = page.getByTestId("home-hover-feedback");
-
-  await panel.hover({ position: { x: 32, y: 32 } });
-  await page.waitForTimeout(50);
-  await expect(quote).toHaveCount(0);
-
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await expect(quote).toBeVisible();
-
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(quote).toHaveCount(0);
-});
-
 test("public audience selection reaches the tester landing route", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Get paid to test" }).first().click();
@@ -915,156 +568,34 @@ test("test-account sign-in exposes the passcode state and recovery path", async 
   );
 });
 
-test("submission wizard uses three input steps and an unnumbered review", async ({ page }) => {
+test("creator validates links and supports up to five editable recording tasks", async ({
+  page,
+}) => {
   await page.goto("/submit");
-  await expect(page.getByRole("banner")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Test4Test home" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Submit a test" })).toHaveCount(0);
-  await expect(
-    page.getByRole("heading", { level: 1, name: "What's the name of your app?" }),
-  ).toBeVisible();
-  await expect(
-    page.getByText("Share your app and a short task, then review everything before publishing.", {
-      exact: true,
-    }),
-  ).toHaveCount(0);
-
-  const progress = page.getByRole("list", { name: "Progress" });
-  const brand = page.getByRole("link", { name: "Test4Test home" });
-  await expect(progress).toBeVisible();
-  const brandPosition = await brand.evaluate((element) => {
-    const bounds = element.getBoundingClientRect();
-    return { center: bounds.left + bounds.width / 2, top: bounds.top };
-  });
-  const progressPosition = await progress.evaluate((element) => {
-    const bounds = element.getBoundingClientRect();
-    return { center: bounds.left + bounds.width / 2, top: bounds.top };
-  });
-  expect(Math.abs(brandPosition.center - progressPosition.center)).toBeLessThan(0.5);
-  expect(brandPosition.top).toBeLessThan(progressPosition.top);
-  await expect(
-    progress.evaluate((element) =>
-      Boolean(
-        element.compareDocumentPosition(document.querySelector("h1") as Node) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-      ),
-    ),
-  ).resolves.toBe(true);
-  const progressItems = progress.getByRole("listitem");
-  await expect(progressItems).toHaveCount(3);
-  await expect(progressItems.first()).toHaveAttribute("aria-current", "step");
-  for (const label of ["App name", "App links", "Instructions"]) {
-    await expect(progress.getByText(label, { exact: true })).toHaveClass("ds-sr-only");
+  await page.locator("#website-link").fill("http://localhost");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page.locator("#website-link")).toHaveAttribute("aria-invalid", "true");
+  await page.locator("#website-link").fill("shop.example");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByRole("button", { name: "Review test" }).click();
+  await expect(page.getByLabel("Step 1")).toHaveAttribute("aria-invalid", "true");
+  for (let i = 0; i < 5; i++) {
+    if (i) await page.getByRole("button", { name: "Add another step" }).click();
+    await page.locator("#instruction-step-" + i).fill("Task " + (i + 1));
   }
-
-  const continueButton = page.getByRole("button", { name: /Continue/ });
-  await continueButton.click();
-  await expect(page.getByRole("link", { name: "Add an app name to continue." })).toBeVisible();
-  await page.getByRole("textbox", { name: "App name" }).fill("Keyboard test");
-  await expect(continueButton).toBeEnabled();
-  await continueButton.click();
-  await expect(
-    page.getByRole("heading", { name: "Where can testers open your app?" }),
-  ).toBeVisible();
-  await continueButton.click();
-  await expect(
-    page.getByRole("link", { name: "Add a public website link for testers." }),
-  ).toBeVisible();
-  await page.getByRole("textbox", { name: "Website / Web app link" }).fill("test4test.io");
-
-  const linkType = page.getByLabel("Additional link type");
-  await linkType.selectOption("ios");
+  await expect(page.getByRole("button", { name: "Add another step" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Remove Step 3" }).click();
+  await page.getByRole("button", { name: "Review test" }).click();
+  await expect(page.locator("#app-name")).toHaveValue("Shop");
+  await expect(page.getByRole("textbox", { name: /^Step \d/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Add another step|Remove Step/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Add another link" }).click();
-  await page.getByRole("textbox", { name: "iOS app link" }).fill("apps.apple.com/app/example");
-  await page.getByRole("button", { name: "Remove iOS app link" }).focus();
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("textbox", { name: "iOS app link" })).toHaveCount(0);
-
-  await linkType.selectOption("figma");
-  await page.getByRole("button", { name: "Add another link" }).click();
-  await page.getByRole("textbox", { name: "Figma link" }).fill("figma.com/proto/example");
-  await linkType.selectOption("other");
-  await page.getByRole("button", { name: "Add another link" }).click();
-  await page.getByRole("textbox", { name: "Other link name" }).fill("Interactive demo");
-  await page.getByRole("textbox", { name: "Other link URL" }).fill("example.com/demo");
-  await linkType.selectOption("android");
-  await page.getByRole("button", { name: "Add another link" }).click();
-  await page
-    .getByRole("textbox", { name: "Android app link" })
-    .fill("play.google.com/store/apps/details?id=example");
-
-  await page.reload();
-  await expect(page.getByRole("textbox", { name: "Website / Web app link" })).toHaveValue(
-    "test4test.io",
-  );
-  await expect(page.getByRole("textbox", { name: "Figma link" })).toHaveValue(
-    "figma.com/proto/example",
-  );
-
-  await page.getByRole("button", { name: "Remove Figma link" }).click();
-  await expect(page.getByRole("textbox", { name: "Figma link" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Remove Other link" }).click();
-  await expect(page.getByRole("textbox", { name: "Other link name" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Remove Android app link" }).click();
-  await expect(page.getByRole("textbox", { name: "Android app link" })).toHaveCount(0);
-
-  await linkType.selectOption("ios");
-  await page.getByRole("button", { name: "Add another link" }).click();
-  await page.getByRole("textbox", { name: "iOS app link" }).fill("apps.apple.com/app/example");
-  await linkType.selectOption("android");
-  await page.getByRole("button", { name: "Add another link" }).click();
-  await page
-    .getByRole("textbox", { name: "Android app link" })
-    .fill("play.google.com/store/apps/details?id=example");
-  await linkType.selectOption("figma");
-  await page.getByRole("button", { name: "Add another link" }).click();
-  await page.getByRole("textbox", { name: "Figma link" }).fill("figma.com/proto/example");
-  await linkType.selectOption("other");
-  await page.getByRole("button", { name: "Add another link" }).click();
-  await page.getByRole("textbox", { name: "Other link name" }).fill("Interactive demo");
-  await page.getByRole("textbox", { name: "Other link URL" }).fill("example.com/demo");
-  await continueButton.click();
-
-  await expect(page.getByRole("heading", { name: "Add instructions" })).toBeVisible();
-  await expect(
-    page.getByText(
-      "Give testers a set of task(s) while they think out loud. This should take around 5-10 minutes to complete.",
-    ),
-  ).toBeVisible();
-  await continueButton.click();
-  await expect(
-    page.getByRole("link", { name: "Add a task for Step 1 or remove it." }),
-  ).toBeVisible();
-  await page.getByRole("textbox", { name: "Step 1" }).fill("Browse the home page.");
-
-  for (let step = 2; step <= 5; step += 1) {
-    await page.getByRole("button", { name: "Add another step" }).click();
-    await page.getByRole("textbox", { name: `Step ${step}` }).fill(`Complete task ${step}.`);
-  }
-  await expect(
-    page.getByText("Five steps is the maximum for a focused tester task."),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Remove Step 5" }).click();
-  await expect(page.getByRole("button", { name: "Add another step" })).toBeVisible();
-
-  await continueButton.click();
-  await expect(page.getByRole("heading", { name: "Review before publishing" })).toBeVisible();
-  await expect(page.getByRole("list", { name: "Progress" })).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "App name" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "App links" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Instructions" })).toBeVisible();
-  await expect(page.getByText("Screen + voice recording")).toHaveCount(0);
-  await expect(page.getByText("What kind of app is it?")).toHaveCount(0);
-
-  const linksReview = page.getByRole("region", { name: "App links" });
-  await expect(linksReview.getByText("iOS app", { exact: true })).toBeVisible();
-  await expect(linksReview.getByText("Android app", { exact: true })).toBeVisible();
-  await expect(linksReview.getByText("Figma", { exact: true })).toBeVisible();
-  await expect(linksReview.getByText("Interactive demo", { exact: true })).toBeVisible();
-  await linksReview.getByRole("button", { name: "Edit" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Where can testers open your app?" }),
-  ).toBeVisible();
+  await page.locator("#ios-link").fill("apps.apple.com/app/shop");
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(page.locator("#instruction-step-2")).toHaveValue("Task 4");
+  await page.getByRole("button", { name: "Review test" }).click();
+  await expect(page.locator("#ios-link")).toHaveValue("apps.apple.com/app/shop");
+  await expect(page.getByRole("heading", { name: "Review your test" })).toBeVisible();
 });
 
 test("legacy submission drafts migrate to the first missing three-step stage", async ({ page }) => {
@@ -1096,23 +627,35 @@ test("legacy submission drafts migrate to the first missing three-step stage", a
   await expect(
     page.getByRole("heading", { name: "Where can testers open your app?" }),
   ).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "iOS app link" })).toHaveValue(
-    "apps.apple.com/app/example",
-  );
   await expect(page.getByText("Google Play closed test")).toHaveCount(0);
 
-  await page.getByRole("textbox", { name: "Website / Web app link" }).fill("legacy.example.com");
+  await page
+    .getByRole("textbox", { name: "Paste your app, website or prototype link" })
+    .fill("legacy.example.com");
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByRole("heading", { name: "Add instructions" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", {
+      name: "Give testers tasks or ask questions",
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Draft steps with AI" }),
+  ).toHaveAccessibleDescription("Generate them based on your link");
   await expect(page.getByRole("textbox", { name: "Step 1" })).toHaveValue(
     "Browse the home page and note anything confusing.",
+  );
+
+  await page.getByRole("button", { name: "Review test" }).click();
+  await expect(page.locator("#app-name")).toHaveValue("Legacy draft");
+  await expect(page.getByRole("textbox", { name: "iOS app link" })).toHaveValue(
+    "apps.apple.com/app/example",
   );
 
   const migratedResume = await page.evaluate(() =>
     JSON.parse(window.localStorage.getItem("test4test-submit-flow-resume:v1") ?? "null"),
   );
   expect(migratedResume).toMatchObject({
-    version: 2,
+    version: 3,
     draft: {
       requiresRecording: true,
       needsGooglePlayClosedTesters: false,
@@ -1349,7 +892,12 @@ for (const viewport of [
 
     if (viewport.width >= 768) {
       const navigation = page.getByRole("navigation", { name: "Primary" });
-      await expect(navigation.getByRole("link")).toHaveText(["Earn", "Share", "Feedback"]);
+      await expect(navigation.getByRole("link")).toHaveText([
+        "Earn",
+        "My tests",
+        "Share",
+        "Feedback",
+      ]);
       await expect(navigation.getByRole("link", { name: "Feedback" })).toHaveAttribute(
         "aria-current",
         "page",
@@ -1371,7 +919,10 @@ for (const viewport of [
     await expect(page.getByRole("link", { name: /^Recording/ })).toHaveCount(0);
     await expect(page.getByText(/^Recording [12]$/)).toHaveCount(0);
     await expect(page.getByText(/^Preview from /)).toHaveCount(0);
-    await expect(page.getByRole("img", { name: /recording preview$/ })).toHaveCount(2);
+    // Recording cards now open playback directly without loading thumbnail images.
+    await expect(
+      page.getByRole("region", { name: "Recordings" }).getByRole("listitem"),
+    ).toHaveCount(2);
     await expect(page.getByRole("button", { name: /^Play Recording/ })).toHaveCount(2);
     await expect(page.locator("video")).toHaveCount(0);
     await page.screenshot({

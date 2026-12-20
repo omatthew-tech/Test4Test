@@ -179,7 +179,7 @@ refresh_token_reuse_interval = 10
 # Allow/disallow new user signups to your project.
 enable_signup = true
 # Allow/disallow anonymous sign-ins to your project.
-enable_anonymous_sign_ins = false
+enable_anonymous_sign_ins = true
 # Allow/disallow testing manual linking of accounts
 enable_manual_linking = false
 # Passwords shorter than this value will be rejected as weak. Minimum 6, recommended 8 or more.
@@ -217,7 +217,7 @@ enable_signup = true
 # addresses. If disabled, only the new email is required to confirm.
 double_confirm_changes = true
 # If enabled, users need to confirm their email address before signing in.
-enable_confirmations = false
+enable_confirmations = true
 # If enabled, users will need to reauthenticate or have logged in recently to change their password.
 secure_password_change = false
 # Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
@@ -237,10 +237,18 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
-# Uncomment to customize email template
-# [auth.email.template.invite]
-# subject = "You have been invited"
-# content_path = "./supabase/templates/invite.html"
+# The creator and existing sign-in screens accept six digits in the requesting browser.
+[auth.email.template.email_change]
+subject = "Confirm your Test4Test email"
+content_path = "./supabase/templates/confirm-email.html"
+
+[auth.email.template.magic_link]
+subject = "Your Test4Test sign-in code"
+content_path = "./supabase/templates/verification-code.html"
+
+[auth.email.template.confirmation]
+subject = "Your Test4Test verification code"
+content_path = "./supabase/templates/verification-code.html"
 
 # Uncomment to customize notification email template
 # [auth.email.notification.password_changed]
@@ -471,4 +479,13 @@ verify_jwt = false
 
 # Internal scheduler endpoint authenticates TEST_BACK_REMINDER_CRON_SECRET.
 [functions.send-new-user-followups]
+verify_jwt = false
+
+# The draft endpoint accepts first-time visitors and enforces a database budget.
+[functions.generate-test-draft]
+verify_jwt = false
+import_map = "./functions/generate-test-draft/deno.json"
+
+# Authenticated inside the handler with two independently verified sessions.
+[functions.claim-guest-test]
 verify_jwt = false

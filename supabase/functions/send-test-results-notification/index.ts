@@ -20,6 +20,7 @@ interface ResponseRow {
   tester_user_id: string | null;
   public_tester_key: string | null;
   owner_notified_at: string | null;
+  owner_email_suppressed?: boolean;
   status: string;
   credit_awarded: boolean;
 }
@@ -82,7 +83,7 @@ Deno.serve(async (request) => {
 
   const { data: responseRow, error: responseError } = await admin
     .from("test_responses")
-    .select("id, submission_id, tester_user_id, public_tester_key, owner_notified_at, status, credit_awarded")
+    .select("id, submission_id, tester_user_id, public_tester_key, owner_notified_at, owner_email_suppressed, status, credit_awarded")
     .eq("id", responseId)
     .single();
 
@@ -96,7 +97,7 @@ Deno.serve(async (request) => {
     return json({ error: "You do not have permission to send this notification." }, 403);
   }
 
-  if (responseRecord.owner_notified_at) {
+  if (responseRecord.owner_email_suppressed || responseRecord.owner_notified_at) {
     return json({ ok: true, skipped: true, message: "Notification already sent." });
   }
 

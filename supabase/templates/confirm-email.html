@@ -1,0 +1,9 @@
+<h1>Confirm your Test4Test email</h1>
+<p>Enter this code in the browser where you requested it.</p>
+<p><strong>{{ .Token }}</strong></p>
+{{ if .Email }}
+<p>
+  If you changed your email in Profile, <a href="{{ .ConfirmationURL }}">confirm the change</a>.
+</p>
+{{ end }}
+<p>If you didn’t request this change, ignore this email and keep the code private.</p>

@@ -84,6 +84,7 @@ export interface PaymentMethods {
 }
 
 export interface User extends PaymentMethods {
+  isGuest?: boolean;
   id: string;
   email: string;
   displayName: string;

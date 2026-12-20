@@ -2,6 +2,7 @@ import { ProductType, ResponseRecording } from "../types";
 import { requireSupabase, supabasePublishableKey, supabaseUrl } from "./supabase";
 import { mapConcurrent } from "./concurrent";
 import { accountDraftKey } from "./accountDrafts";
+import { wait } from "./timing";
 import type { NewFeedbackSource } from "./feedbackSource";
 
 export const RECORDING_BUCKET_ID = "test-response-recordings";
@@ -89,10 +90,7 @@ const multipartUploadCache = new Map<string, MultipartUploadCacheEntry>();
 const pendingSingleConfirmations = new Set<string>();
 const recordingAccessCache = new Map<
   string,
-  {
-    value: { url: string; fileName: string; expiresInSeconds: number };
-    expiresAt: number;
-  }
+  { url: string; fileName: string; expiresInSeconds: number; expiresAt: number }
 >();
 
 export function invalidateResponseRecordingUrl(responseId: string) {
@@ -795,12 +793,14 @@ export async function requestResponseRecordingUrl(
   responseId: string,
   download = false,
   versionId?: string,
+  signal?: AbortSignal,
 ) {
   if (import.meta.env.DEV && import.meta.env.VITE_DS_FIXTURES === "1") {
     const fixtureValue = {
-      url: "data:video/webm;base64,GkXfo0AgQoaBAULygQFC8oEEQvKBAkKBgQI=",
-      fileName: "fixture-recording.webm",
+      url: "/videos/home-share-test.mp4",
+      fileName: "fixture-recording.mp4",
       expiresInSeconds: 300,
+      expiresAt: Date.now() + 300_000,
     };
     return fixtureValue;
   }
@@ -820,38 +820,76 @@ export async function requestResponseRecordingUrl(
   }
   const cacheKey = `${responseId}:${session.user?.id ?? ""}:${versionId ?? "latest"}:${download ? "download" : "play"}`;
   // Never reuse a private URL across accounts. Current-version requests always revalidate.
-  const cached = versionId ? recordingAccessCache.get(cacheKey) : undefined;
-  if (cached && cached.expiresAt > Date.now() + 30 * 1000) return cached.value;
+  const cached = versionId && !download ? recordingAccessCache.get(cacheKey) : undefined;
+  if (cached && cached.expiresAt > Date.now() + 30 * 1000) return cached;
 
-  const response = await fetch(`${supabaseUrl}/functions/v1/get-response-recording-access`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${session.access_token}`,
-      apikey: supabasePublishableKey,
-    },
-    body: JSON.stringify({
-      responseId,
-      versionId,
-      download,
-    }),
+  const sign = () =>
+    fetch(`${supabaseUrl}/functions/v1/get-response-recording-access`, {
+      method: "POST",
+      signal,
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${session.access_token}`,
+        apikey: supabasePublishableKey,
+      },
+      body: JSON.stringify({
+        responseId,
+        versionId,
+        download,
+      }),
+    });
+  // Retry only this read-only signing operation. Never replay the credit transaction.
+  const first = await sign().catch((error) => {
+    if (download || signal?.aborted || !(error instanceof TypeError)) throw error;
+    return null;
   });
+  let response = first;
+  if (!first || (!download && [502, 504].includes(first.status))) {
+    await wait(600);
+    signal?.throwIfAborted();
+    response = await sign();
+  }
+  if (!response) throw new Error("Recording access could not be verified.");
   const payload = (await response.json().catch(() => null)) as RecordingAccessResponse | null;
 
   if (!response.ok || !payload?.url) {
     throw new Error(payload?.error ?? payload?.message ?? "Recording is not available right now.");
   }
 
+  const expiresInSeconds = payload.expiresInSeconds ?? 300;
   const value = {
     url: payload.url,
     fileName: payload.fileName ?? "screen-recording.mp4",
-    expiresInSeconds: payload.expiresInSeconds ?? 300,
+    expiresInSeconds,
+    expiresAt: Date.now() + expiresInSeconds * 1000,
   };
-  recordingAccessCache.set(cacheKey, {
-    value,
-    expiresAt: Date.now() + value.expiresInSeconds * 1000,
-  });
+  if (versionId && !download && !signal?.aborted) recordingAccessCache.set(cacheKey, value);
   return value;
+}
+
+/** Let the browser stream the signed attachment to disk without buffering a second copy. */
+export async function downloadResponseRecording(
+  responseId: string,
+  versionId: string | undefined,
+  signal: AbortSignal,
+) {
+  const { url, fileName } = await requestResponseRecordingUrl(responseId, true, versionId, signal);
+  signal.throwIfAborted();
+  const target = new URL(url, window.location.href);
+  if (target.protocol !== "https:" && target.origin !== window.location.origin) {
+    throw new Error("The recording download link is invalid.");
+  }
+  const link = document.createElement("a");
+  link.href = target.href;
+  link.download = sanitizeFileName(fileName);
+  link.rel = "noopener noreferrer";
+  link.referrerPolicy = "no-referrer";
+  document.body.append(link);
+  try {
+    link.click();
+  } finally {
+    link.remove();
+  }
 }
 
 /** Requests only the server-trimmed preview; never caches it as full recording access. */

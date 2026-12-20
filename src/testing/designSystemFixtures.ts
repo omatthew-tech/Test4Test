@@ -98,14 +98,19 @@ export function createDesignSystemFixtureState(search: string): AppState {
       isOpenForMoreTests: true,
     };
   }
-  const requestedUserId = parameters.get("ds-user");
+  const guest = parameters.get("ds-guest") === "1";
+  const requestedUserId = guest ? "user-mateo" : parameters.get("ds-user");
   const requestedTesterMode = parameters.get("ds-tester");
   const testerMode: TesterFixtureMode | null =
     requestedTesterMode === "locked" || requestedTesterMode === "unlocked"
       ? requestedTesterMode
       : null;
   const testerUser = testerMode ? createTesterFixtureUser(testerMode) : null;
-  const fixtureUsers = testerUser ? [...seededState.users, testerUser] : seededState.users;
+  const fixtureUsers = testerUser
+    ? [...seededState.users, testerUser]
+    : seededState.users.map((user) =>
+        guest && user.id === requestedUserId ? { ...user, isGuest: true, email: "" } : user,
+      );
   const currentUserId =
     testerUser?.id ??
     (requestedUserId && seededState.users.some((user) => user.id === requestedUserId)

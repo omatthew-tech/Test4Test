@@ -14,7 +14,11 @@ import { AppShell } from "../components/Layout";
 import { useAppState } from "../context/AppStateContext";
 import { getOrderedAccessLinks } from "../lib/format";
 import { getMySubmissions } from "../lib/selectors";
-import { buildReadableShareUrl, buildShareUrlFromSlug } from "../lib/shareLinks";
+import {
+  copyTextToClipboard,
+  buildReadableShareUrl,
+  buildShareUrlFromSlug,
+} from "../lib/shareLinks";
 import { recordShareLinkCopyClick } from "../lib/shareCopyActivity";
 import styles from "./SharePage.module.css";
 
@@ -24,34 +28,6 @@ type MessageSaveStatus = "idle" | "saving" | "saved" | "error";
 function isResettableCustomMessage(value: string, fallbackTitle: string) {
   const trimmedValue = value.trim();
   return trimmedValue.length > 0 && trimmedValue !== fallbackTitle;
-}
-
-async function copyTextToClipboard(value: string) {
-  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-    try {
-      await navigator.clipboard.writeText(value);
-      return true;
-    } catch {
-      // Continue to the legacy browser fallback below.
-    }
-  }
-
-  if (typeof document === "undefined" || typeof document.execCommand !== "function") {
-    return false;
-  }
-
-  const textarea = document.createElement("textarea");
-  textarea.value = value;
-  textarea.setAttribute("readonly", "true");
-  textarea.className = "ds-sr-only";
-  document.body.appendChild(textarea);
-  textarea.select();
-
-  try {
-    return document.execCommand("copy");
-  } finally {
-    document.body.removeChild(textarea);
-  }
 }
 
 export function SharePage() {

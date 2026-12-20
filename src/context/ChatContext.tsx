@@ -121,8 +121,12 @@ function ChatSession({
     } catch {
       setConnected(false);
     }
+    let lastWake = 0;
     const visible = () => {
-      if (document.visibilityState === "visible") changed();
+      // Browsers commonly deliver both events when a tab returns to the foreground.
+      if (document.visibilityState !== "visible" || Date.now() - lastWake < 1000) return;
+      lastWake = Date.now();
+      changed();
     };
     window.addEventListener("focus", visible);
     window.addEventListener("online", changed);
@@ -140,11 +144,11 @@ function ChatSession({
   useEffect(() => {
     if (!userId || connected) return;
     const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") {
+      if (document.visibilityState === "visible" && !refreshing.current) {
         setRevision((value) => value + 1);
         void refresh();
       }
-    }, 15_000);
+    }, 30_000);
     return () => window.clearInterval(timer);
   }, [connected, refresh, userId]);
   const value = useMemo(

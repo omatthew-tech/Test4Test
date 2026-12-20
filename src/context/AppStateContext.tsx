@@ -24,10 +24,8 @@ import {
   clearPendingSubmission,
   clearSubmitFlowResume,
   clearStoredOtpChallenge,
-  createPendingSubmissionId,
   getPendingSubmission,
   getStoredOtpChallenge,
-  savePendingSubmission,
   storeOtpChallenge,
 } from "../lib/pendingSubmission";
 import { trackAuthenticatedVisit, trackEvent } from "../lib/analytics";
@@ -42,6 +40,7 @@ import { wait } from "../lib/timing";
 import { getAuthErrorMessage, getTestAccountLoginErrorMessage } from "../lib/authTransport";
 import { getActiveQuestionSet, getCurrentUser } from "../lib/selectors";
 import { slugifyShareName } from "../lib/shareLinks";
+import { publishTest, type PublishedTest } from "../lib/testCreator";
 import { getPublicTesterKey } from "../lib/publicTesterKey";
 import { openReceivedFeedback, type OpenFeedbackResult } from "../lib/feedbackAccess";
 import type { NewFeedbackSource } from "../lib/feedbackSource";
@@ -278,7 +277,7 @@ interface AppStateContextValue {
   completeTesterSignup: (draft: TesterProfileDraft) => Promise<{ ok: boolean; message: string }>;
   updateTesterProfile: (draft: TesterProfileDraft) => Promise<{ ok: boolean; message: string }>;
   getTesterEarnAccessSummary: () => Promise<TesterEarnAccessSummary>;
-  createSubmission: (draft: SubmissionDraft) => Promise<string>;
+  createSubmission: (draft: SubmissionDraft, requestId: string) => Promise<PublishedTest>;
   updateSubmissionDetails: (
     submissionId: string,
     draft: SubmissionDraft,
@@ -655,6 +654,11 @@ function shouldLoadFullStateForPath(pathname: string, currentUserId: string | nu
     normalizedPathname === "/" ||
     normalizedPathname === "/earn" ||
     normalizedPathname === "/analytics" ||
+    normalizedPathname === "/buy-credits" ||
+    normalizedPathname === "/recordings/shared" ||
+    normalizedPathname === "/clips/shared" ||
+    normalizedPathname === "/banned" ||
+    normalizedPathname === "/get-paid-to-test/signup" ||
     normalizedPathname === "/profile" ||
     normalizedPathname === "/sign-in" ||
     normalizedPathname === "/verify" ||
@@ -676,15 +680,18 @@ function getTestReferenceForPath(pathname: string) {
 }
 
 type LoadedStateMode =
-  "none" | "light" | "share" | "credits" | "recordings" | "full" | `test:${string}`;
+  "none" | "light" | "share" | "directory" | "credits" | "recordings" | "full" | `test:${string}`;
 
 function getRequiredStateMode(pathname: string, currentUserId: string | null): LoadedStateMode {
   if (!shouldLoadFullStateForPath(pathname, currentUserId)) return "light";
   const route = normalizePathname(pathname);
   const testReference = getTestReferenceForPath(pathname);
   if (testReference) return `test:${testReference}`;
-  if (route === "/share") return "share";
+  if (route === "/share" || route === "/my-tests" || route === "/submit" || route === "/claim")
+    return "share";
   if (route === "/credits") return "credits";
+  if (route === "/messages" || route.startsWith("/messages/") || route === "/email-preview")
+    return "directory";
   if (route === "/recordings") return "recordings";
   return "full";
 }
@@ -949,6 +956,10 @@ async function ensureProfile(authUser: SupabaseAuthUser) {
       .maybeSingle();
   }
   if (existing.error) throw new Error(existing.error.message);
+  if (authUser.is_anonymous) {
+    if (!existing.data) throw new Error("Your guest profile could not be loaded.");
+    return { ...mapProfile(existing.data as ProfileRow), isGuest: true, email: "" };
+  }
   if (
     existing.data &&
     existing.data.email === email &&
@@ -1045,40 +1056,25 @@ async function loadVisibleSubmissions(
       .filter((row) => row.status === "live" || (currentUserId && row.user_id === currentUserId))
       .map(mapSubmission);
   }
-  const { data: liveRows, error: liveError } = await supabase
-    .from("submissions")
-    .select("*")
-    .eq("status", "live")
-    .eq("is_open_for_more_tests", true)
-    .order("created_at", { ascending: false })
-    .abortSignal(signal);
-
-  if (liveError) {
-    throw new Error(liveError.message);
-  }
-
-  let ownRows: SubmissionRow[] = [];
-
-  if (currentUserId) {
-    const { data, error } = await supabase
-      .from("submissions")
-      .select("*")
-      .eq("user_id", currentUserId)
+  // One RLS-protected query for the union. Page it so the API row limit
+  // cannot hide older owned tests behind a busy public listing.
+  const rows: SubmissionRow[] = [];
+  const pageSize = 1000;
+  for (;;) {
+    const query = supabase.from("submissions").select("*");
+    const visible = currentUserId
+      ? query.or(`and(status.eq.live,is_open_for_more_tests.eq.true),user_id.eq.${currentUserId}`)
+      : query.eq("status", "live").eq("is_open_for_more_tests", true);
+    const { data, error } = await visible
       .order("created_at", { ascending: false })
+      .order("id")
+      .range(rows.length, rows.length + pageSize - 1)
       .abortSignal(signal);
-
-    if (error) {
-      throw new Error(error.message);
-    }
-
-    ownRows = (data ?? []) as SubmissionRow[];
+    if (error) throw new Error(error.message);
+    rows.push(...((data ?? []) as SubmissionRow[]));
+    if (!data || data.length < pageSize) break;
   }
-
-  return mergeUniqueById([...((liveRows ?? []) as SubmissionRow[]), ...ownRows])
-    .map(mapSubmission)
-    .sort(
-      (first, second) => new Date(second.createdAt).getTime() - new Date(first.createdAt).getTime(),
-    );
+  return mergeUniqueById(rows).map(mapSubmission);
 }
 
 async function loadVisibleSubmissionVersions(submissionIds: string[], signal: AbortSignal) {
@@ -1129,40 +1125,34 @@ async function loadVisibleQuestionSets(submissionIds: string[], signal: AbortSig
   return ((data ?? []) as QuestionSetVersionRow[]).map(mapQuestionSetVersion);
 }
 
+async function loadReceivedResponses(signal: AbortSignal) {
+  const { data, error } = await requireSupabase().rpc("list_received_feedback").abortSignal(signal);
+  if (error) throw new Error(error.message);
+  return (data ?? []) as TestResponseRow[];
+}
+
 async function loadResponses(
   currentUserId: string | null,
   ownedSubmissionIds: string[],
   signal: AbortSignal,
-  includeAuthored = true,
 ) {
   if (!currentUserId) {
     return [];
   }
 
   const supabase = requireSupabase();
-  const { data: authoredRows, error: authoredError } = includeAuthored
-    ? await supabase
-        .from("test_responses")
-        .select("*")
-        .eq("tester_user_id", currentUserId)
-        .order("submitted_at", { ascending: false })
-        .abortSignal(signal)
-    : { data: [], error: null };
+  const [{ data: authoredRows, error: authoredError }, ownedRows] = await Promise.all([
+    supabase
+      .from("test_responses")
+      .select("*")
+      .eq("tester_user_id", currentUserId)
+      .order("submitted_at", { ascending: false })
+      .abortSignal(signal),
+    ownedSubmissionIds.length ? loadReceivedResponses(signal) : [],
+  ]);
 
   if (authoredError) {
     throw new Error(authoredError.message);
-  }
-
-  let ownedRows: TestResponseRow[] = [];
-
-  if (ownedSubmissionIds.length > 0) {
-    const { data, error } = await supabase.rpc("list_received_feedback").abortSignal(signal);
-
-    if (error) {
-      throw new Error(error.message);
-    }
-
-    ownedRows = (data ?? []) as TestResponseRow[];
   }
 
   return mergeUniqueById([...((authoredRows ?? []) as TestResponseRow[]), ...ownedRows])
@@ -1490,8 +1480,16 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }));
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const publishingGuest = useRef(false);
   const loadIdRef = useRef(0);
   const loadedStateModeRef = useRef<LoadedStateMode>("none");
+  // Only ordinary navigation can reuse a recently verified identity. Mutations,
+  // account changes, retries and sensitive routes always go back to the server.
+  const accountCache = useRef<{
+    authUser: SupabaseAuthUser;
+    profile: User;
+    expiresAt: number;
+  } | null>(null);
   const loadControllerRef = useRef<AbortController | null>(null);
   const fixtureSearch = designSystemFixturesEnabled ? search : "";
   const otpRequestInFlightRef = useRef<Map<string, Promise<OTPChallenge>>>(new Map());
@@ -1500,7 +1498,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   );
 
   const refreshState = useCallback(
-    async (authUserOverride?: SupabaseAuthUser | null) => {
+    async (authUserOverride?: SupabaseAuthUser | null, navigation = false) => {
       const loadId = ++loadIdRef.current;
       loadControllerRef.current?.abort();
       const controller = new AbortController();
@@ -1516,7 +1514,13 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         if (loadId !== loadIdRef.current) {
           return;
         }
-        setState(createDesignSystemFixtureState(fixtureSearch));
+        const fixture = createDesignSystemFixtureState(fixtureSearch);
+        const saved = sessionStorage.getItem("ds-creator-workspace");
+        setState(
+          saved && !new URLSearchParams(fixtureSearch).has("ds-user") && !fixture.currentUserId
+            ? JSON.parse(saved)
+            : fixture,
+        );
         loadedStateModeRef.current = "full";
         setLoadError(null);
         setIsLoading(false);
@@ -1537,6 +1541,28 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       try {
         const supabase = requireSupabase();
         let authUser = authUserOverride;
+        const cached = accountCache.current;
+        if (
+          navigation &&
+          cached &&
+          cached.expiresAt > Date.now() &&
+          !["/admin", "/profile", "/banned", "/verify", "/claim"].includes(
+            normalizePathname(pathname),
+          )
+        ) {
+          const { data, error } = await supabase.auth.getSession();
+          signal.throwIfAborted();
+          const local = data.session?.user;
+          if (
+            !error &&
+            local?.id === cached.authUser.id &&
+            local.updated_at === cached.authUser.updated_at
+          ) {
+            authUser = cached.authUser;
+            currentProfile = cached.profile;
+          }
+        }
+        if (!currentProfile) accountCache.current = null;
         if (authUser === undefined) {
           const { data, error } = await supabase.auth.getUser();
           // A missing/invalid session is signed out; a service or network error
@@ -1551,11 +1577,20 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           }
           authUser = error ? null : data.user;
         }
+        signal.throwIfAborted();
         const currentUserId = authUser?.id ?? null;
         syncAccountDraftOwner(currentUserId);
-        signal.throwIfAborted();
-        currentProfile = authUser ? await ensureProfile(authUser) : null;
-        signal.throwIfAborted();
+        if (authUser && !currentProfile) {
+          currentProfile = await ensureProfile(authUser);
+          signal.throwIfAborted();
+          if (!authUser.is_anonymous && currentProfile.banStatus !== "banned") {
+            accountCache.current = {
+              authUser,
+              profile: currentProfile,
+              expiresAt: Date.now() + 30_000,
+            };
+          }
+        }
         const shouldLoadFullState = shouldLoadFullStateForPath(pathname, currentUserId);
         const nextStateMode = getRequiredStateMode(pathname, currentUserId);
         const shouldShowLoading =
@@ -1634,8 +1669,27 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           return;
         }
 
+        // The owner RPC already redacts locked feedback. Opening a recording
+        // atomically verifies access and returns the current balance.
+        if (nextStateMode === "recordings") {
+          const [submissions, received] = await Promise.all([
+            loadOwnedSubmissions(currentUserId!, signal),
+            loadReceivedResponses(signal),
+          ]);
+          signal.throwIfAborted();
+          setState({
+            ...emptyState,
+            currentUserId,
+            users: currentProfile ? [currentProfile] : [],
+            submissions,
+            responses: received.map(mapTestResponse),
+            otpChallenge: getStoredOtpChallenge(),
+          });
+          loadedStateModeRef.current = nextStateMode;
+          return;
+        }
         const submissions =
-          nextStateMode === "recordings" || nextStateMode === "share"
+          nextStateMode === "share"
             ? await loadOwnedSubmissions(currentUserId!, signal)
             : await loadVisibleSubmissions(
                 currentUserId,
@@ -1643,7 +1697,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
                 signal,
               );
         signal.throwIfAborted();
-        if (nextStateMode === "share") {
+        if (nextStateMode === "share" || nextStateMode === "directory") {
           setState({
             ...emptyState,
             currentUserId,
@@ -1651,7 +1705,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
             submissions,
             otpChallenge: getStoredOtpChallenge(),
           });
-          loadedStateModeRef.current = "share";
+          loadedStateModeRef.current = nextStateMode;
           return;
         }
         const submissionIds = submissions.map((submission) => submission.id);
@@ -1660,24 +1714,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
               .filter((submission) => submission.userId === currentUserId)
               .map((submission) => submission.id)
           : [];
-        if (nextStateMode === "recordings") {
-          const [responses, creditTransactions] = await Promise.all([
-            loadResponses(currentUserId, ownedSubmissionIds, signal, false),
-            loadCreditTransactions(currentUserId, signal),
-          ]);
-          signal.throwIfAborted();
-          setState({
-            ...emptyState,
-            currentUserId,
-            users: currentProfile ? [currentProfile] : [],
-            submissions,
-            responses,
-            creditTransactions,
-            otpChallenge: getStoredOtpChallenge(),
-          });
-          loadedStateModeRef.current = "recordings";
-          return;
-        }
         const isTestSession = nextStateMode.startsWith("test:");
         const needsClosedTestProgress =
           !isTestSession ||
@@ -1732,6 +1768,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
         console.error(error);
         loadFailed = true;
+        accountCache.current = null;
         setLoadError("We couldn't load this page. Please try again.");
         setState({
           ...emptyState,
@@ -1753,18 +1790,46 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
-    void refreshState();
+    void refreshState(undefined, true);
     return () => {
       loadControllerRef.current?.abort();
     };
   }, [refreshState]);
 
-  const handleAuthChange = useEffectEvent((session: Session | null) => {
+  useEffect(() => {
+    if (
+      designSystemFixturesEnabled &&
+      state.currentUserId &&
+      state.submissions.some(
+        (item) => item.id.startsWith("submission-created-") && item.userId === state.currentUserId,
+      )
+    ) {
+      sessionStorage.setItem("ds-creator-workspace", JSON.stringify(state));
+    }
+  }, [designSystemFixturesEnabled, state]);
+
+  const handleAuthChange = useEffectEvent((event: string, session: Session | null) => {
+    if (publishingGuest.current && session?.user.is_anonymous) return;
+    const cached = accountCache.current;
+    if (
+      event === "SIGNED_IN" &&
+      cached &&
+      cached.expiresAt > Date.now() &&
+      session?.user.id === cached.authUser.id &&
+      session.user.updated_at === cached.authUser.updated_at
+    )
+      return;
+    accountCache.current = null;
     // An email link opened in another tab may replace the shared Auth session.
     // Reload to discard chat, media caches, and all previous-account component state.
     if (state.currentUserId && session?.user.id && state.currentUserId !== session.user.id) {
       syncAccountDraftOwner(session.user.id);
-      window.location.reload();
+      if (
+        state.users.find((user) => user.id === state.currentUserId)?.isGuest &&
+        pathname === "/claim"
+      )
+        window.location.replace("/earn");
+      else window.location.reload();
       return;
     }
     void refreshState(session?.user ?? null);
@@ -1781,7 +1846,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     } = supabase.auth.onAuthStateChange((event, session) => {
       // The explicit initial getUser() above remains the authoritative initial
       // check. INITIAL_SESSION must not start a second copy of every query.
-      if (event !== "INITIAL_SESSION") handleAuthChange(session);
+      if (event !== "INITIAL_SESSION") handleAuthChange(event, session);
     });
 
     return () => {
@@ -2179,21 +2244,21 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           paidAccessUnlocked: summary.paidAccessUnlocked === true,
         };
       },
-      async createSubmission(draft) {
-        if (!currentUser) {
-          const pendingId = createPendingSubmissionId();
-          savePendingSubmission({
-            version: 2,
-            id: pendingId,
-            draft,
-            questions: [],
-            createdAt: new Date().toISOString(),
-          });
-          return pendingId;
-        }
-
+      async createSubmission(draft, requestId) {
         if (designSystemFixturesEnabled) {
-          if (currentUser.accountType !== "founder") {
+          const owner: User = currentUser ?? {
+            id: "guest-founder",
+            displayName: "Guest",
+            email: "",
+            isGuest: true,
+            accountType: "founder",
+            banStatus: "clear",
+            status: "active",
+            createdAt: new Date().toISOString(),
+          };
+          if (owner.isGuest && state.submissions.some((item) => item.userId === owner.id))
+            throw new Error("Claim your test before creating another.");
+          if (owner.accountType !== "founder") {
             throw new Error("Only founder accounts can submit apps.");
           }
 
@@ -2213,12 +2278,12 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           }
 
           const createdAt = new Date().toISOString();
-          const createdId = createId("submission");
+          const createdId = createId("submission-created");
           const submissionVersionId = createId("submission-version");
           const questionSetVersionId = createId("question-set-version");
           const submission: Submission = {
             id: createdId,
-            userId: currentUser.id,
+            userId: owner.id,
             productName: draft.productName.trim(),
             productTypes,
             description: draft.description,
@@ -2229,7 +2294,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
             accessLinks,
             requiresRecording: draft.requiresRecording,
             needsGooglePlayClosedTesters: draft.needsGooglePlayClosedTesters,
-            publicShareSlug: null,
+            publicShareSlug: slugifyShareName(draft.productName),
             publicShareMessage: null,
             status: "live",
             questionMode: draft.questionMode,
@@ -2245,10 +2310,12 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
           setState((current) => ({
             ...current,
+            users: currentUser ? current.users : [owner, ...current.users],
+            currentUserId: owner.id,
             submissions: [
               submission,
               ...current.submissions.map((item) =>
-                item.userId === currentUser.id && item.status === "live"
+                item.userId === owner.id && item.status === "live"
                   ? { ...item, isOpenForMoreTests: false }
                   : item,
               ),
@@ -2278,12 +2345,17 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
               ...current.questionSetVersions,
             ],
           }));
-          return createdId;
+          return { id: createdId, slug: submission.publicShareSlug! };
         }
-
-        const createdId = await persistRecordingSubmission(draft);
-        await refreshState();
-        return createdId;
+        publishingGuest.current = !currentUser;
+        try {
+          const result = await publishTest(draft, requestId, currentUser?.id ?? null);
+          clearSubmitFlowResume();
+          await refreshState();
+          return result;
+        } finally {
+          publishingGuest.current = false;
+        }
       },
       async updateSubmissionDetails(submissionId, draft, currentStatus) {
         const submission = state.submissions.find((item) => item.id === submissionId);
@@ -2712,6 +2784,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           return { ok: false, message: error.message };
         }
 
+        accountCache.current = null;
         setState((currentState) => {
           const existingUser = currentState.users.find((user) => user.id === currentUser.id);
           const nextUser = {

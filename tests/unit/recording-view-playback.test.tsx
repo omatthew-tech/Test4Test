@@ -121,6 +121,7 @@ it("plays only the preview before showing the in-player lock and keeps feedback 
   expect(backend.history).not.toHaveBeenCalled();
   expect(requestedMedia()).toEqual([{ responseId: response.id, preview: true }]);
   expect(screen.queryByRole("group", { name: "Rate video" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Download recording" })).toBeNull();
 });
 
 it("lets the test account preview the page without opening feedback or changing its balance", async () => {
@@ -309,6 +310,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
@@ -406,22 +409,164 @@ it.each(["missing-table", "failed", "empty", "missing-version", "deleted"])(
   },
 );
 
-it("reloads a failed video with a fresh signed URL, including a cached revision", async () => {
+it("renews a failed revision once, restores playback and falls back to manual recovery", async () => {
+  const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   backend.history.mockResolvedValue({ data: [original], error: null });
   const { container } = mount(`?version=${original.id}`);
   await waitFor(() => expect(container.querySelector("video")).not.toBeNull());
-  fireEvent.error(container.querySelector("video")!);
+  const first = container.querySelector("video")!;
+  first.currentTime = 27;
+  first.volume = 0.4;
+  first.muted = true;
+  fireEvent.play(first);
+  Object.defineProperty(first, "error", { value: { code: 2 } });
   vi.mocked(fetch).mockResolvedValueOnce(
     signedUrl("https://media.example/refreshed.webm") as Response,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Reload video" }));
+  fireEvent.error(first);
   await waitFor(() =>
     expect(container.querySelector("video")?.getAttribute("src")).toBe(
       "https://media.example/refreshed.webm",
     ),
   );
   expect(fetch).toHaveBeenCalledTimes(2);
+  const next = container.querySelector("video")!;
+  fireEvent.loadedMetadata(next);
+  expect(next.currentTime).toBe(27);
+  expect(next.volume).toBe(0.4);
+  expect(next.muted).toBe(true);
+  expect(play).toHaveBeenCalledOnce();
+  expect(JSON.stringify(warn.mock.calls)).not.toContain("media.example");
+  fireEvent.error(next);
+  expect(fetch).toHaveBeenCalledTimes(2);
+  expect(screen.getByRole("button", { name: "Download recording" })).toBeDefined();
+  fireEvent.click(screen.getByRole("button", { name: "Reload video" }));
+  await waitFor(() => expect(container.querySelector("video")).not.toBeNull());
+  expect(requestedMedia()).toEqual(
+    Array(3).fill({ responseId: response.id, versionId: original.id, download: false }),
+  );
+  expect(backend.openFeedback).toHaveBeenCalledTimes(1);
   expect(backend.history).toHaveBeenCalledTimes(1);
+});
+
+it("renews an expired link on a paused seek without forcing autoplay", async () => {
+  const clock = vi.spyOn(Date, "now").mockReturnValue(5_000_000);
+  const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+  const { container } = mount();
+  await waitFor(() => expect(container.querySelector("video")).not.toBeNull());
+  const first = container.querySelector("video")!;
+  clock.mockReturnValue(5_301_000);
+  first.currentTime = 84;
+  fireEvent.seeking(first);
+  await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+  const next = container.querySelector("video")!;
+  expect(next).not.toBe(first);
+  fireEvent.loadedMetadata(next);
+  expect(next.currentTime).toBe(84);
+  expect(play).not.toHaveBeenCalled();
+  expect(backend.openFeedback).toHaveBeenCalledOnce();
+});
+
+it("uses a separate signed attachment for the exact version even after a decode error", async () => {
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  backend.history.mockResolvedValue({ data: [latest, original], error: null });
+  const clicks: string[] = [];
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+    this: HTMLAnchorElement,
+  ) {
+    clicks.push(this.href);
+    expect(this.download).toBe("current.webm");
+  });
+  const { container } = mount(`?version=${original.id}`);
+  await screen.findByRole("button", { name: "Download recording" });
+  const video = container.querySelector("video")!;
+  Object.defineProperty(video, "error", { value: { code: 3 } });
+  fireEvent.error(video);
+  await screen.findByText(/could not decode/);
+  vi.mocked(fetch).mockResolvedValueOnce(signedUrl("https://media.example/attachment") as Response);
+  fireEvent.click(screen.getByRole("button", { name: "Download recording" }));
+  await waitFor(() => expect(clicks).toEqual(["https://media.example/attachment"]));
+  expect(requestedMedia()[1]).toEqual({
+    responseId: response.id,
+    versionId: original.id,
+    download: true,
+  });
+  expect(backend.openFeedback).toHaveBeenCalledOnce();
+});
+
+it("skips repeated missing history queries and discards a late download on navigation", async () => {
+  backend.history.mockResolvedValue({ data: null, error: { code: "PGRST205" } });
+  backend.state!.responses.push({ ...response, id: "next", submittedAt: "2026-03-24T13:20:00Z" });
+  const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+  mount();
+  await screen.findByRole("button", { name: "Download recording" });
+  let finish!: (v: Response) => void;
+  vi.mocked(fetch).mockReturnValueOnce(
+    new Promise((resolve) => {
+      finish = resolve;
+    }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Download recording" }));
+  await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+  fireEvent.click(screen.getByRole("button", { name: "Next recording" }));
+  await screen.findByText("Recording 2 of 2");
+  await act(async () => finish(signedUrl() as Response));
+  expect(click).not.toHaveBeenCalled();
+  expect(backend.history).toHaveBeenCalledOnce();
+});
+
+it("waits for connectivity before renewing a stalled stream and cancels the timer on progress", async () => {
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+  const { container } = mount();
+  await waitFor(() => expect(container.querySelector("video")).not.toBeNull());
+  const video = container.querySelector("video")!;
+  Object.defineProperty(video, "paused", { value: false });
+  vi.useFakeTimers();
+  fireEvent.waiting(video);
+  fireEvent.playing(video);
+  await act(async () => vi.advanceTimersByTimeAsync(15_000));
+  expect(fetch).toHaveBeenCalledTimes(1);
+  fireEvent.waiting(video);
+  await act(async () => vi.advanceTimersByTimeAsync(15_000));
+  expect(screen.getByText(/when you reconnect/)).toBeDefined();
+  expect(fetch).toHaveBeenCalledTimes(1);
+  vi.useRealTimers();
+  await act(async () => {
+    window.dispatchEvent(new Event("online"));
+  });
+  await waitFor(() => expect(container.querySelector("video")).not.toBeNull());
+  expect(fetch).toHaveBeenCalledTimes(2);
+  expect(backend.openFeedback).toHaveBeenCalledOnce();
+});
+
+it("retries a gateway failure without requesting secondary data until the player is ready", async () => {
+  vi.mocked(fetch).mockResolvedValueOnce({ status: 504, ok: false } as Response);
+  const { container } = mount();
+  await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+  expect(backend.history).not.toHaveBeenCalled();
+  await waitFor(() => expect(container.querySelector("video")).not.toBeNull(), { timeout: 2500 });
+  expect(fetch).toHaveBeenCalledTimes(2);
+  expect(backend.openFeedback).toHaveBeenCalledOnce();
+  expect(backend.history).toHaveBeenCalledOnce();
+});
+
+it("keeps the player usable if a download is denied", async () => {
+  const clicked = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+  const { container } = mount();
+  const button = await screen.findByRole("button", { name: "Download recording" });
+  const video = container.querySelector("video");
+  vi.mocked(fetch).mockResolvedValueOnce({
+    ok: false,
+    status: 403,
+    json: async () => ({ error: "denied" }),
+  } as Response);
+  fireEvent.click(button);
+  await screen.findByText(/download could not start/);
+  expect(container.querySelector("video")).toBe(video);
+  expect(clicked).not.toHaveBeenCalled();
+  expect(fetch).toHaveBeenCalledTimes(2);
 });
 
 it("shows access failures and retries playback even without history", async () => {

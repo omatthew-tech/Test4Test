@@ -19,6 +19,7 @@ export interface NewFeedbackResponseRow {
   tester_user_id: string | null;
   public_tester_key: string | null;
   owner_notified_at: string | null;
+  owner_email_suppressed?: boolean;
   status: string;
   credit_awarded: boolean;
 }
@@ -155,8 +156,9 @@ export async function loadUnnotifiedNewFeedbackResponses(
   const { data, error } = await admin
     .from("test_responses")
     .select(
-      "id, submission_id, tester_user_id, public_tester_key, owner_notified_at, status, credit_awarded",
+      "id, submission_id, tester_user_id, public_tester_key, owner_notified_at, owner_email_suppressed, status, credit_awarded",
     )
+    .eq("owner_email_suppressed", false)
     .eq("status", "approved")
     .or("credit_awarded.eq.true,public_tester_key.not.is.null")
     .is("owner_notified_at", null)
@@ -242,7 +244,7 @@ export async function processNewFeedbackNotificationForResponse(
   response: NewFeedbackResponseRow,
   templateMap?: Map<string, EmailTemplateRecord>,
 ) {
-  if (response.owner_notified_at) {
+  if (response.owner_email_suppressed || response.owner_notified_at) {
     return { outcome: "skipped" as const, reason: "already_notified" as const };
   }
 
@@ -257,6 +259,7 @@ export async function processNewFeedbackNotificationForResponse(
     loadSentNewFeedbackDelivery(admin, response.id),
   ]);
   const owner = await loadProfile(admin, submission.user_id);
+  if (!owner.email) return { outcome: "skipped" as const, reason: "guest" as const };
 
   if (sentDelivery) {
     await markResponseOwnerNotified(admin, response.id, sentDelivery.created_at);

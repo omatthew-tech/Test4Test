@@ -30,6 +30,11 @@ export interface StoredOtpChallenge {
 }
 
 export interface SubmitFlowResumePayload {
+  version?: 1 | 2 | 3;
+  requestId?: string;
+  analyzedUrl?: string;
+  hasGeneratedSteps?: boolean;
+  ownerId?: string | null;
   phase: SubmitFlowResumePhase;
   currentStep: number;
   draft: SubmissionDraft;
@@ -47,7 +52,7 @@ export interface SubmitFlowResumePayload {
 }
 
 interface VersionedSubmitFlowResumePayload extends SubmitFlowResumePayload {
-  version: 1 | 2;
+  version: 1 | 2 | 3;
 }
 
 function isBrowser() {
@@ -224,8 +229,8 @@ export function saveSubmitFlowResume(payload: SubmitFlowResumePayload) {
   writeStoredValue(
     SUBMIT_FLOW_RESUME_KEY,
     JSON.stringify({
-      version: 2,
       ...payload,
+      version: payload.requestId ? 3 : 2,
     } satisfies VersionedSubmitFlowResumePayload),
   );
 }
@@ -241,7 +246,17 @@ export function getSubmitFlowResume() {
     const payload = JSON.parse(stored) as VersionedSubmitFlowResumePayload;
 
     if (
-      (payload.version !== 1 && payload.version !== 2) ||
+      ![1, 2, 3].includes(payload.version) ||
+      (payload.version === 3 &&
+        (![0, 1, 2].includes(payload.currentStep) ||
+          typeof payload.requestId !== "string" ||
+          typeof payload.draft?.productName !== "string" ||
+          typeof payload.draft.description !== "string" ||
+          typeof payload.draft.accessLinks?.website !== "string" ||
+          !Array.isArray(payload.draft.instructionSteps) ||
+          payload.draft.instructionSteps.length < 1 ||
+          payload.draft.instructionSteps.length > 5 ||
+          payload.draft.instructionSteps.some((step) => typeof step !== "string"))) ||
       hasExpired(payload.updatedAt, SUBMIT_FLOW_RESUME_RETENTION_MS)
     ) {
       removeStoredValue(SUBMIT_FLOW_RESUME_KEY);
@@ -250,7 +265,7 @@ export function getSubmitFlowResume() {
 
     return {
       ...payload,
-      draft: normalizeSubmissionDraft(payload.draft),
+      draft: payload.version === 3 ? payload.draft : normalizeSubmissionDraft(payload.draft),
     };
   } catch {
     removeStoredValue(SUBMIT_FLOW_RESUME_KEY);

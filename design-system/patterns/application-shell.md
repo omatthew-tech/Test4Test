@@ -17,7 +17,9 @@ Marketing routes may add the product footer after the main landmark. Authenticat
 the same shell while substituting member navigation; route URLs and navigation order remain product
 contracts rather than styling choices.
 
-Signed-in founder navigation contains Earn, Share, and Analyze. Tester navigation contains Earn.
+The public homepage offers Blog, Get paid to test, and the outlined My tests link.
+Founder navigation contains Earn, My tests, Share, and Feedback. Tester navigation contains Earn.
+Guest founders use Claim with email in place of Profile. Omit Sign out while the browser session is the only way to access the test.
 Messages belongs in the account dropdown and includes the total unread message count when positive.
 Both account types can open the private inbox and conversation routes. Secondary account destinations
 belong in the profile dropdown: Profile, a separator, Messages, My reviews, New app, Buy credits, then another separator
@@ -29,7 +31,7 @@ On desktop the profile dropdown aligns to the end of its trigger. On mobile, pas
 destinations and sign-out action through `TopNavigation.mobileAccountItems` to render a separate
 Account navigation group directly below the primary links. Preserve New app, My reviews, and Buy credits for
 founders and omit them for testers. Optional `NavigationItem.icon` values appear only on mobile.
-Guest Sign in and Get started actions share an equal-width row beneath a divider. The panel uses
+Where shown, visitor Sign in and Get started actions share an equal-width row beneath a divider. The panel uses
 semantic surface, border, radius, shadow, spacing, and typography tokens, with a viewport-limited
 scroll area for short screens and enlarged text. No modal focus trap or background scrim is used.
 The existing `mobileActions(closeNavigation)` slot remains available for custom actions, and its

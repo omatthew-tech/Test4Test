@@ -107,6 +107,21 @@
   min-height: 100%;
 }
 
+.download svg {
+  width: var(--ds-semantic-size-icon-small);
+  height: var(--ds-semantic-size-icon-small);
+}
+
+@media (width < 768px) {
+  .download.download {
+    width: var(--ds-semantic-size-control-target);
+    padding-inline: 0;
+  }
+  .download span {
+    display: none;
+  }
+}
+
 .video {
   display: block;
   background: var(--ds-semantic-color-surface-scrim);

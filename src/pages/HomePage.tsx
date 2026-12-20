@@ -1,10 +1,7 @@
-import { ArrowRight, Check, Globe, PanelsTopLeft, Star } from "lucide-react";
+import { ArrowRight, Link2, Check, Globe, Minus, PanelsTopLeft, Plus, Star } from "lucide-react";
 import {
   type CSSProperties,
-  type PointerEvent as ReactPointerEvent,
   type ReactNode,
-  type TransitionEvent as ReactTransitionEvent,
-  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
@@ -12,7 +9,6 @@ import {
   useState,
 } from "react";
 import { useNavigate } from "react-router-dom";
-import { preload } from "react-dom";
 import {
   Button,
   Card,
@@ -25,11 +21,12 @@ import {
   Stack,
   Test4TestMark,
   TextField,
+  Surface,
+  FormSummary,
   tokens,
 } from "@test4test/design-system";
 import { AppShell } from "../components/Layout";
 import { useAppState } from "../context/AppStateContext";
-import { trackEvent } from "../lib/analytics";
 import { loadHomeTrustedLogos, productInitials } from "../lib/homeTrustedLogos";
 import {
   type HomeTrustedSubmission,
@@ -43,7 +40,8 @@ import {
   siteUrl,
   usePageMetadata,
 } from "../lib/pageMetadata";
-import { clearSubmitFlowResume, getSubmitFlowResume } from "../lib/pendingSubmission";
+import { validateDestination } from "../lib/testCreator";
+import { getSubmitFlowResume } from "../lib/pendingSubmission";
 import styles from "./HomePage.module.css";
 import { useHomeSubmittedTestCount } from "./useHomeSubmittedTestCount";
 
@@ -319,7 +317,7 @@ function HomeTrustedBySection({
 const homeHowItWorksSteps = [
   {
     title: "Create your test",
-    description: "Create your first test in seconds. Answer a few questions or use AI",
+    description: "Paste a link and write your own steps or let AI suggest them.",
     image: "/images/home-step-create-test-actual.webp",
     screenshot: { x: 68, y: 185, width: 1312, height: 845, radius: 26 },
   },
@@ -737,6 +735,67 @@ function HomeManagedRecruitmentSection({ onTryNow }: { onTryNow: () => void }) {
   );
 }
 
+const homeFaq = [
+  {
+    question: "Is Test4Test free to use?",
+    answer:
+      'Yes. Test4Test is 100% free. You can recruit, view and export as many usability tests as you want. There are currently no limits. We believe that user feedback is the new "code" in the AI era and everyone should have access to it.',
+  },
+  {
+    question: "Can I test a prototype before I launch?",
+    answer:
+      "Yes. You can link to anything, a prototype, website, app or even your Instagram account. The sky's the limit!",
+  },
+  {
+    question: "What do I get after someone tests my app?",
+    answer:
+      "You get a recording. You can view it or export it to ChatGPT, Claude or another LLM. This is an important part to understanding your users and how to improve your app.",
+  },
+  {
+    question: "How do I earn credits?",
+    answer:
+      'You can test another founder’s app on the "Earn" page. Each completed test earns one credit, which unlocks one recording from someone else. This helps founders exchange valuable feedback, while also ensuring their efforts don\'t go wasted.',
+  },
+  {
+    question: "Can I invite my own testers?",
+    answer:
+      "Yes. Share your test link with anyone you’d like to invite. All feedback from your link is free to view and does not require any credits to unlock it.",
+  },
+  {
+    question: "What’s included with Test4Test Premium?",
+    answer:
+      "Tell us who you want to reach. We recruit people from social media and online communities who are actively talking about the problem your app is trying to solve. All recordings are on a pay-per-view basis. You'll see a live preview and the conversation we used to recruit, then you'll choose to approve it or not.",
+  },
+];
+
+function HomeFaqSection() {
+  return (
+    <Section className={styles.faq} aria-labelledby="home-faq-title">
+      <h2 id="home-faq-title">Frequently asked questions</h2>
+      <div className={styles.faqList}>
+        {homeFaq.map(({ question, answer }, index) => (
+          <details key={question} name="home-faq" open={index === 0}>
+            <summary>
+              {question}
+              <span className={styles.faqIcon} aria-hidden="true">
+                <Plus size={24} />
+                <Minus size={24} />
+              </span>
+            </summary>
+            <p>{answer}</p>
+          </details>
+        ))}
+      </div>
+      <Cluster className={styles.faqContact} gap="sm">
+        Still have questions?
+        <Link external to="mailto:support@test4test.io">
+          Email us
+        </Link>
+      </Cluster>
+    </Section>
+  );
+}
+
 const exampleRanks = [
   { rank: 1, name: "Your app", detail: "8 credits", current: true },
   { rank: 2, name: "FlowPilot", detail: "6 credits" },
@@ -744,78 +803,84 @@ const exampleRanks = [
   { rank: 4, name: "QuickCart", detail: "4 credits" },
 ];
 
-const homeFeedbackQuotes = [
-  "“I knew exactly what to do next”",
-  "“The save button was easy to miss”",
-  "“The sign-up flow felt quick”",
-  "“I wanted clearer pricing”",
-  "“The navigation made sense”",
-  "“I wasn’t sure my changes saved”",
-  "“The page felt fast and focused”",
-  "“I’d make the main action stand out”",
-] as const;
-
-const homeFeedbackQuoteDwellMilliseconds = 1_800;
-const homeFeedbackQuotePauseMilliseconds = 1_000;
-const homeFeedbackQuoteParticleIndexes = Array.from({ length: 12 }, (_, index) => index);
-
-type HomeFeedbackQuotePhase = "positioning" | "visible" | "fading";
-
-interface HomeFeedbackQuote {
-  id: number;
-  text: (typeof homeFeedbackQuotes)[number];
-  pointerX: number;
-  pointerY: number;
-  x: number;
-  y: number;
-  phase: HomeFeedbackQuotePhase;
-}
-
-interface HomeFeedbackPointerPosition {
-  x: number;
-  y: number;
-}
-
-type HomeFeedbackQuoteStyle = CSSProperties & {
-  "--home-feedback-quote-x": string;
-  "--home-feedback-quote-y": string;
-};
-
-function clamp(value: number, minimum: number, maximum: number) {
-  return Math.min(Math.max(value, minimum), maximum);
-}
-
-function cssDurationToMilliseconds(value: string) {
-  const duration = Number.parseFloat(value);
-  if (!Number.isFinite(duration)) return 0;
-  return value.trim().endsWith("ms") ? duration : duration * 1_000;
-}
-
-function chooseHomeFeedbackQuoteIndex(previousIndex: number | null) {
-  const availableQuoteCount =
-    previousIndex === null ? homeFeedbackQuotes.length : homeFeedbackQuotes.length - 1;
-  const candidateIndex = Math.floor(Math.random() * availableQuoteCount);
-
-  if (previousIndex !== null && candidateIndex >= previousIndex) {
-    return candidateIndex + 1;
-  }
-
-  return candidateIndex;
+function HeroIllustration() {
+  return (
+    <svg
+      className={styles.art}
+      viewBox="0 0 1280 320"
+      aria-hidden="true"
+      fill="none"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <g className={styles.tint}>
+        <circle cx="125" cy="99" r="81" fill="currentColor" />
+        <path
+          fill="currentColor"
+          d="M1032 180c0-59 51-99 123-99s104 48 104 103-34 106-117 106c-66 0-110-39-110-110Z"
+        />
+      </g>
+      <g stroke="currentColor" strokeWidth="3">
+        <path
+          strokeDasharray="6 10"
+          d="M142 146C258 242 56 303 58 219c1-57 87-14 45 16s-98-67 217 17M923 133c230-38 69 199 236 165 42-9 38-67-1-43-22 12-10 47 44 26 84-35 36-97-6-87"
+        />
+        <g transform="translate(96 74) rotate(7)">
+          <path d="M-17 11l-27-4M-8-8l-19-20M12-16l-1-25" strokeWidth="5" />
+          <path
+            className={styles.deep}
+            fill="currentColor"
+            stroke="currentColor"
+            strokeWidth="6"
+            d="M1 8l31 104 20-47 55-16Z"
+          />
+          <path
+            fill="currentColor"
+            stroke="currentColor"
+            strokeWidth="6"
+            d="M1 0l31 104 20-47 55-16Z"
+          />
+          <path className={styles.paper} d="M16 16l33 13" />
+        </g>
+        <g transform="translate(1081 121) rotate(-9)">
+          <path
+            d="M34 7H118Q152 7 152 41V78Q152 112 118 112H57L18 139V108Q0 99 0 78V41Q0 7 34 7Z"
+            fill="currentColor"
+            strokeWidth="6"
+          />
+          <path
+            className={styles.bubble}
+            d="M34 0H118Q152 0 152 34V71Q152 105 118 105H57L18 132V101Q0 92 0 71V34Q0 0 34 0Z"
+            strokeWidth="6"
+          />
+          <path
+            strokeWidth="7"
+            d="M26 48v10m13-23v34m13-19v6m13-33v60m13-44v28m13-37v46m13-29v12m13-23v34m13-23v12"
+          />
+          <path strokeWidth="5" d="M143-16l12-21m8 33 23-10m-18 30 20 4" />
+        </g>
+      </g>
+    </svg>
+  );
 }
 
 export function HomePage() {
-  preload("/images/home-hero-savanna.webp", { as: "image", fetchPriority: "high" });
   usePageMetadata({
     canonicalPath: "/",
     image: defaultImage,
     jsonLd: homeOrganizationJsonLd,
   });
 
-  const [productName, setProductName] = useState("");
-  const [hasResumeSubmission] = useState(() => Boolean(getSubmitFlowResume()));
-  const [homeFeedbackQuote, setHomeFeedbackQuote] = useState<HomeFeedbackQuote | null>(null);
+  const [url, setUrl] = useState("");
+  const [error, setError] = useState("");
+  const summary = useRef<HTMLDivElement>(null);
+  const [resume] = useState(getSubmitFlowResume);
   const [trustedSubmissions, setTrustedSubmissions] = useState<HomeTrustedSubmission[]>([]);
-  const { state, isConfigured } = useAppState();
+  const { state, currentUser, isConfigured } = useAppState();
+  const hasResumeSubmission =
+    resume &&
+    ((resume.ownerId ?? null) === (currentUser?.id ?? null) ||
+      (currentUser?.isGuest && !resume.ownerId));
   const submittedTestCount = useHomeSubmittedTestCount(
     isConfigured,
     import.meta.env.DEV && import.meta.env.VITE_DS_FIXTURES === "1"
@@ -826,16 +891,6 @@ export function HomePage() {
         ).length
       : undefined,
   );
-  const heroPanelRef = useRef<HTMLDivElement>(null);
-  const heroFeedbackExclusionRef = useRef<HTMLDivElement>(null);
-  const homeFeedbackQuoteRef = useRef<HTMLSpanElement>(null);
-  const activeHomeFeedbackQuoteIdRef = useRef<number | null>(null);
-  const isMouseOverHeroPanelRef = useRef(false);
-  const isHomeFeedbackPointerEligibleRef = useRef(false);
-  const latestHomeFeedbackPointerRef = useRef<HomeFeedbackPointerPosition | null>(null);
-  const lastHomeFeedbackQuoteIndexRef = useRef<number | null>(null);
-  const nextHomeFeedbackQuoteIdRef = useRef(1);
-  const nextHomeFeedbackQuoteTimerRef = useRef<number | null>(null);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -868,378 +923,102 @@ export function HomePage() {
     };
   }, [isConfigured, state.submissions]);
 
-  const showNextHomeFeedbackQuote = useCallback(() => {
-    const pointerPosition = latestHomeFeedbackPointerRef.current;
-    if (
-      !isMouseOverHeroPanelRef.current ||
-      !isHomeFeedbackPointerEligibleRef.current ||
-      !pointerPosition ||
-      activeHomeFeedbackQuoteIdRef.current !== null ||
-      window.scrollY > 0 ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      return;
-    }
-
-    const quoteIndex = chooseHomeFeedbackQuoteIndex(lastHomeFeedbackQuoteIndexRef.current);
-    const quoteId = nextHomeFeedbackQuoteIdRef.current;
-
-    nextHomeFeedbackQuoteIdRef.current += 1;
-    lastHomeFeedbackQuoteIndexRef.current = quoteIndex;
-    activeHomeFeedbackQuoteIdRef.current = quoteId;
-    setHomeFeedbackQuote({
-      id: quoteId,
-      text: homeFeedbackQuotes[quoteIndex],
-      pointerX: pointerPosition.x,
-      pointerY: pointerPosition.y,
-      x: pointerPosition.x,
-      y: pointerPosition.y,
-      phase: "positioning",
-    });
-  }, []);
-
-  const clearNextHomeFeedbackQuoteTimer = useCallback(() => {
-    if (nextHomeFeedbackQuoteTimerRef.current === null) return;
-
-    window.clearTimeout(nextHomeFeedbackQuoteTimerRef.current);
-    nextHomeFeedbackQuoteTimerRef.current = null;
-  }, []);
-
-  const hideHomeFeedbackQuote = useCallback(() => {
-    clearNextHomeFeedbackQuoteTimer();
-    activeHomeFeedbackQuoteIdRef.current = null;
-    setHomeFeedbackQuote(null);
-  }, [clearNextHomeFeedbackQuoteTimer]);
-
-  const scheduleNextHomeFeedbackQuote = useCallback(() => {
-    clearNextHomeFeedbackQuoteTimer();
-    if (
-      !isMouseOverHeroPanelRef.current ||
-      !isHomeFeedbackPointerEligibleRef.current ||
-      window.scrollY > 0 ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      return;
-    }
-
-    nextHomeFeedbackQuoteTimerRef.current = window.setTimeout(() => {
-      nextHomeFeedbackQuoteTimerRef.current = null;
-      showNextHomeFeedbackQuote();
-    }, homeFeedbackQuotePauseMilliseconds);
-  }, [clearNextHomeFeedbackQuoteTimer, showNextHomeFeedbackQuote]);
-
-  const finishHomeFeedbackQuote = useCallback(
-    (quoteId: number) => {
-      if (activeHomeFeedbackQuoteIdRef.current !== quoteId) return;
-
-      activeHomeFeedbackQuoteIdRef.current = null;
-      setHomeFeedbackQuote((currentQuote) => (currentQuote?.id === quoteId ? null : currentQuote));
-      scheduleNextHomeFeedbackQuote();
-    },
-    [scheduleNextHomeFeedbackQuote],
-  );
-
-  useLayoutEffect(() => {
-    if (homeFeedbackQuote?.phase !== "positioning") return;
-
-    const panel = heroPanelRef.current;
-    const quote = homeFeedbackQuoteRef.current;
-    if (!panel || !quote) return;
-
-    const panelStyles = window.getComputedStyle(panel);
-    const edgeInset =
-      Number.parseFloat(panelStyles.getPropertyValue("--ds-semantic-space-inline-sm")) || 0;
-    const burstOutset =
-      (Number.parseFloat(panelStyles.getPropertyValue("--ds-semantic-space-inline-2xl")) || 0) +
-      (Number.parseFloat(panelStyles.getPropertyValue("--ds-semantic-space-inline-xl")) || 0);
-    const visualEdgeInset = edgeInset + burstOutset;
-    const quoteWidth = quote.offsetWidth;
-    const quoteHeight = quote.offsetHeight;
-    const panelWidth = panel.clientWidth;
-    const panelHeight = panel.clientHeight;
-    const minimumX = visualEdgeInset + quoteWidth / 2;
-    const maximumX = panelWidth - visualEdgeInset - quoteWidth / 2;
-    const maximumY = Math.max(visualEdgeInset, panelHeight - visualEdgeInset - quoteHeight);
-    const abovePointerY = homeFeedbackQuote.pointerY - edgeInset - quoteHeight;
-    const belowPointerY = homeFeedbackQuote.pointerY + edgeInset;
-    const x =
-      maximumX < minimumX ? panelWidth / 2 : clamp(homeFeedbackQuote.pointerX, minimumX, maximumX);
-    const y =
-      abovePointerY >= visualEdgeInset
-        ? abovePointerY
-        : clamp(belowPointerY, visualEdgeInset, maximumY);
-
-    setHomeFeedbackQuote((currentQuote) =>
-      currentQuote?.id === homeFeedbackQuote.id
-        ? { ...currentQuote, phase: "visible", x, y }
-        : currentQuote,
-    );
-  }, [homeFeedbackQuote]);
-
-  useEffect(() => {
-    if (homeFeedbackQuote?.phase !== "visible") return;
-
-    const quoteId = homeFeedbackQuote.id;
-    const fadeTimer = window.setTimeout(() => {
-      setHomeFeedbackQuote((currentQuote) =>
-        currentQuote?.id === quoteId ? { ...currentQuote, phase: "fading" } : currentQuote,
-      );
-    }, homeFeedbackQuoteDwellMilliseconds);
-
-    return () => window.clearTimeout(fadeTimer);
-  }, [homeFeedbackQuote]);
-
-  useEffect(() => {
-    if (homeFeedbackQuote?.phase !== "fading") return;
-
-    const quoteId = homeFeedbackQuote.id;
-    const transitionDuration = homeFeedbackQuoteRef.current
-      ? window.getComputedStyle(homeFeedbackQuoteRef.current).transitionDuration.split(",")[0]
-      : "0ms";
-    const removalTimer = window.setTimeout(
-      () => finishHomeFeedbackQuote(quoteId),
-      cssDurationToMilliseconds(transitionDuration) * 2,
-    );
-
-    return () => window.clearTimeout(removalTimer);
-  }, [finishHomeFeedbackQuote, homeFeedbackQuote]);
-
-  useEffect(() => {
-    const reducedMotionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const removeQuoteForReducedMotion = (event: MediaQueryListEvent) => {
-      if (event.matches) {
-        hideHomeFeedbackQuote();
-        return;
-      }
-
-      showNextHomeFeedbackQuote();
-    };
-
-    reducedMotionPreference.addEventListener("change", removeQuoteForReducedMotion);
-    return () => {
-      reducedMotionPreference.removeEventListener("change", removeQuoteForReducedMotion);
-      clearNextHomeFeedbackQuoteTimer();
-    };
-  }, [clearNextHomeFeedbackQuoteTimer, hideHomeFeedbackQuote, showNextHomeFeedbackQuote]);
-
-  useEffect(() => {
-    const handlePageScroll = () => {
-      if (window.scrollY > 0) {
-        hideHomeFeedbackQuote();
-        return;
-      }
-
-      showNextHomeFeedbackQuote();
-    };
-
-    window.addEventListener("scroll", handlePageScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handlePageScroll);
-  }, [hideHomeFeedbackQuote, showNextHomeFeedbackQuote]);
-
   const startSubmission = () => {
-    const trimmedProductName = productName.trim();
-    if (trimmedProductName) {
-      trackEvent("product_name_entered", { source: "home" });
-    }
-    const query = trimmedProductName
-      ? `?productName=${encodeURIComponent(trimmedProductName)}`
-      : "";
-    navigate(`/submit${query}`);
-  };
-
-  const continueSubmission = () => navigate("/submit");
-
-  const startNewSubmission = () => {
-    clearSubmitFlowResume();
-    navigate("/submit");
-  };
-
-  const updateHomeFeedbackPointerPosition = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const panelBounds = event.currentTarget.getBoundingClientRect();
-    latestHomeFeedbackPointerRef.current = {
-      x: clamp(
-        event.clientX - panelBounds.left - event.currentTarget.clientLeft,
-        0,
-        event.currentTarget.clientWidth,
-      ),
-      y: clamp(
-        event.clientY - panelBounds.top - event.currentTarget.clientTop,
-        0,
-        event.currentTarget.clientHeight,
-      ),
-    };
-  };
-
-  const isPointerInsideHomeFeedbackExclusion = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const exclusionBounds = heroFeedbackExclusionRef.current?.getBoundingClientRect();
-    if (!exclusionBounds) return false;
-
-    return (
-      event.clientX >= exclusionBounds.left &&
-      event.clientX <= exclusionBounds.right &&
-      event.clientY >= exclusionBounds.top &&
-      event.clientY <= exclusionBounds.bottom
-    );
-  };
-
-  const handleHeroPointerEnter = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.pointerType !== "mouse") return;
-
-    isMouseOverHeroPanelRef.current = true;
-    updateHomeFeedbackPointerPosition(event);
-    isHomeFeedbackPointerEligibleRef.current = !isPointerInsideHomeFeedbackExclusion(event);
-    showNextHomeFeedbackQuote();
-  };
-
-  const handleHeroPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.pointerType !== "mouse") return;
-
-    updateHomeFeedbackPointerPosition(event);
-    const isEligible = !isPointerInsideHomeFeedbackExclusion(event);
-    if (isEligible === isHomeFeedbackPointerEligibleRef.current) return;
-
-    isHomeFeedbackPointerEligibleRef.current = isEligible;
-    if (isEligible) {
-      showNextHomeFeedbackQuote();
-    } else {
-      hideHomeFeedbackQuote();
-    }
-  };
-
-  const handleHeroPointerLeave = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.pointerType === "mouse") {
-      isMouseOverHeroPanelRef.current = false;
-      isHomeFeedbackPointerEligibleRef.current = false;
-      latestHomeFeedbackPointerRef.current = null;
-      clearNextHomeFeedbackQuoteTimer();
-    }
-  };
-
-  const handleHomeFeedbackQuoteTransitionEnd = (event: ReactTransitionEvent<HTMLSpanElement>) => {
-    if (
-      event.propertyName !== "opacity" ||
-      homeFeedbackQuote?.phase !== "fading" ||
-      activeHomeFeedbackQuoteIdRef.current !== homeFeedbackQuote.id
-    ) {
+    const result = validateDestination(url);
+    if (!result.valid) {
+      setError(result.message);
+      requestAnimationFrame(() => summary.current?.focus());
       return;
     }
-
-    finishHomeFeedbackQuote(homeFeedbackQuote.id);
+    navigate("/submit", { state: { startUrl: result.url } });
   };
-
-  const homeFeedbackQuoteStyle: HomeFeedbackQuoteStyle | undefined = homeFeedbackQuote
-    ? {
-        "--home-feedback-quote-x": `${homeFeedbackQuote.x}px`,
-        "--home-feedback-quote-y": `${homeFeedbackQuote.y}px`,
-      }
-    : undefined;
 
   return (
     <AppShell variant="marketing" contentWidth="viewport">
       <div className={styles.page}>
-        <Section className={styles.hero} aria-labelledby="home-hero-title">
-          <div
-            className={styles.heroPanel}
-            data-testid="home-hero-panel"
-            onPointerEnter={handleHeroPointerEnter}
-            onPointerLeave={handleHeroPointerLeave}
-            onPointerMove={handleHeroPointerMove}
-            ref={heroPanelRef}
-          >
-            {homeFeedbackQuote ? (
-              <>
-                {/* ds-exception: runtime-measurements — pointer-relative quote placement geometry. */}
-                <span
-                  style={homeFeedbackQuoteStyle}
-                  aria-hidden="true"
-                  className={`${styles.homeFeedbackQuote}${
-                    homeFeedbackQuote.phase === "positioning"
-                      ? ` ${styles.homeFeedbackQuotePositioning}`
-                      : ""
-                  }${
-                    homeFeedbackQuote.phase === "visible"
-                      ? ` ${styles.homeFeedbackQuoteVisible}`
-                      : ""
-                  }${
-                    homeFeedbackQuote.phase === "fading" ? ` ${styles.homeFeedbackQuoteFading}` : ""
-                  }`}
-                  data-phase={homeFeedbackQuote.phase}
-                  data-positioned={homeFeedbackQuote.phase !== "positioning"}
-                  data-testid="home-hover-feedback"
-                  onTransitionEnd={handleHomeFeedbackQuoteTransitionEnd}
-                  ref={homeFeedbackQuoteRef}
-                >
-                  <span className={styles.homeFeedbackQuoteBurst}>
-                    {homeFeedbackQuoteParticleIndexes.map((particleIndex) => (
-                      <span
-                        className={styles.homeFeedbackQuoteParticle}
-                        data-testid="home-hover-feedback-particle"
-                        key={particleIndex}
-                      />
-                    ))}
-                  </span>
-                  <span
-                    className={styles.homeFeedbackQuoteText}
-                    data-testid="home-hover-feedback-text"
-                  >
-                    {homeFeedbackQuote.text}
-                  </span>
-                </span>
-              </>
-            ) : null}
-            <div className={styles.heroContent}>
-              <div
-                className={styles.heroFeedbackExclusion}
-                data-testid="home-hero-feedback-exclusion"
-                ref={heroFeedbackExclusionRef}
-              >
-                <h1 className={styles.heroTitle} id="home-hero-title">
-                  Get <mark className={styles.freeHighlight}>FREE</mark> user testing on your web or
-                  mobile app
+        <div className={styles.intro}>
+          <Section className={styles.hero} aria-labelledby="home-hero-title">
+            <Container>
+              <div className={styles.head}>
+                <h1 id="home-hero-title" className={styles.heroTitle}>
+                  Free user testing <span>in seconds</span>
                 </h1>
                 <p className={styles.heroLead}>
-                  The only 100% free user testing platform with recordings and meaningful feedback
-                  guaranteed
+                  The only 100% free UX platform with unlimited testing and no credit cards required
                 </p>
-                <Stack
-                  className={`${styles.startForm} ${hasResumeSubmission ? styles.resumeForm : ""}`}
-                  gap="sm"
-                >
-                  {hasResumeSubmission ? (
-                    <Cluster className={styles.resumeActions} gap="sm">
-                      <Button onClick={continueSubmission}>
-                        Continue signing up
-                        <ArrowRight aria-hidden="true" size={16} />
-                      </Button>
-                      <Button onClick={startNewSubmission} variant="secondary">
-                        Start new
+              </div>
+              <div className={styles.work}>
+                <HeroIllustration />
+                <Surface className={styles.sheet} padding="none" tone="raised">
+                  <form
+                    noValidate
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      startSubmission();
+                    }}
+                  >
+                    <FormSummary
+                      ref={summary}
+                      title="Check your link"
+                      items={error ? [{ fieldId: "home-url", message: error }] : []}
+                    />
+                    <div className={styles.url}>
+                      <TextField
+                        id="home-url"
+                        type="url"
+                        autoComplete="url"
+                        spellCheck={false}
+                        aria-required="true"
+                        label="Paste your app, website or prototype link"
+                        placeholder="https://example.com"
+                        value={url}
+                        onChange={(event) => {
+                          setUrl(event.target.value);
+                          setError("");
+                        }}
+                        error={error}
+                      />
+                      <Link2 size={20} aria-hidden="true" />
+                    </div>
+                    <Cluster className={styles.heroActions}>
+                      {hasResumeSubmission && <Link to="/submit">Continue draft</Link>}
+                      <Button size="large" type="submit">
+                        Generate test <ArrowRight aria-hidden="true" size={20} />
                       </Button>
                     </Cluster>
-                  ) : (
-                    <>
-                      <TextField
-                        id="home-product-name"
-                        label={<span className="ds-sr-only">App name</span>}
-                        value={productName}
-                        onChange={(event) => setProductName(event.target.value)}
-                        onKeyDown={(event) => {
-                          if (event.key === "Enter") startSubmission();
-                        }}
-                        placeholder="Enter your app's name"
-                      />
-                      <Button onClick={startSubmission}>Get started</Button>
-                    </>
-                  )}
-                </Stack>
+                  </form>
+                </Surface>
               </div>
-            </div>
-          </div>
-        </Section>
+            </Container>
+          </Section>
 
-        <HomeTrustedBySection
-          submissions={trustedSubmissions}
-          submittedTestCount={submittedTestCount}
-        />
+          <HomeTrustedBySection
+            submissions={trustedSubmissions}
+            submittedTestCount={submittedTestCount}
+          />
+          <svg
+            className={styles.introWaves}
+            viewBox="0 0 1774 370"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path
+              className={styles.tint}
+              fill="currentColor"
+              d="M-4 73C220 84 447 167 754 167C1210 167 1490 18 1778 0V374H-4Z"
+            />
+            <path
+              className={styles.middleWave}
+              d="M-4 176C307 110 557 238 850 238C1170 238 1401 82 1778 87V374H-4Z"
+            />
+            <path
+              fill="currentColor"
+              d="M-4 270C353 220 536 366 908 366C1280 366 1506 315 1778 349V374H-4Z"
+            />
+            <path d="M-4 370C306 370 617 332 947 332C1329 332 1531 368 1778 368V374H-4Z" />
+          </svg>
+        </div>
 
         <Container>
           <div className={styles.pageSections}>
@@ -1326,7 +1105,9 @@ export function HomePage() {
               </Stack>
             </Section>
 
-            <HomeManagedRecruitmentSection onTryNow={startSubmission} />
+            <HomeManagedRecruitmentSection
+              onTryNow={() => (url.trim() ? startSubmission() : navigate("/submit"))}
+            />
 
             {showRetiredHomeSections ? (
               <>
@@ -1397,6 +1178,8 @@ export function HomePage() {
                 </Section>
               </>
             ) : null}
+
+            <HomeFaqSection />
           </div>
         </Container>
       </div>

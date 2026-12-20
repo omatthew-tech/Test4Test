@@ -2,6 +2,7 @@ import { requireSupabase, supabasePublishableKey, supabaseUrl } from "./supabase
 
 interface SharedRecording {
   url: string;
+  expiresAt?: number;
   fileName: string;
   productName: string;
 }
@@ -67,6 +68,7 @@ export async function loadSharedRecording(shareToken: string): Promise<SharedRec
   }
   return {
     url: result.url,
+    expiresAt: Date.now() + (result.expiresInSeconds ?? 300) * 1000,
     fileName: result.fileName ?? "screen-recording.mp4",
     productName: result.productName ?? "Shared recording",
   };

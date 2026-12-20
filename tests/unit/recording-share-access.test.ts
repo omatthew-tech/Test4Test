@@ -101,11 +101,16 @@ beforeEach(() => {
           filters.push([key, value]);
           return query;
         },
-        single: async () => ({
-          data:
-            rows[table]?.find((row) => filters.every(([key, value]) => row[key] === value)) ?? null,
-          error: null,
-        }),
+        single: async () => {
+          const row = rows[table]?.find((item) =>
+            filters.every(([key, value]) => item[key] === value),
+          );
+          const data =
+            row && table === "test_responses"
+              ? { ...row, submission: rows.submissions.find((s) => s.id === row.submission_id) }
+              : row;
+          return { data: data ?? null, error: null };
+        },
         maybeSingle: async () => query.single(),
         upsert: async (row: Row) => {
           if (
@@ -134,6 +139,15 @@ function request(body: unknown, user?: string) {
     }),
   );
 }
+
+it("authorizes the owner before signing a download and never signs for an unrelated account", async () => {
+  const from = vi.spyOn(context.admin, "from");
+  expect((await request({ responseId, download: true }, "owner")).status).toBe(200);
+  expect(from.mock.calls.map(([table]) => table)).toEqual(["test_responses"]);
+  expect((await request({ responseId, download: true }, "unrelated")).status).toBe(403);
+  rows.submissions = [];
+  expect((await request({ responseId, download: true }, "owner")).status).toBe(404);
+});
 
 it("allows token-only guest playback without authenticating or exposing contact data", async () => {
   const result = await request({ shareToken: token });

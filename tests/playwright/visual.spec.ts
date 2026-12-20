@@ -135,22 +135,6 @@ async function settleRouteImages(page: Page) {
       .toBe(true);
     await page.evaluate(() => window.scrollTo(0, 0));
   }
-
-  const homeHeroPanel = page.getByTestId("home-hero-panel");
-  if ((await homeHeroPanel.count()) > 0) {
-    const backgroundImageUrl = await homeHeroPanel.evaluate((element) => {
-      const backgroundImage = window.getComputedStyle(element).backgroundImage;
-      return backgroundImage.match(/^url\(["']?(.*?)["']?\)$/)?.[1] ?? null;
-    });
-
-    if (backgroundImageUrl) {
-      await page.evaluate(async (source) => {
-        const image = new Image();
-        image.src = source;
-        await image.decode();
-      }, backgroundImageUrl);
-    }
-  }
 }
 
 for (const story of stories) {
@@ -178,6 +162,14 @@ for (const route of renderableRouteStates) {
       await page.goto(`http://127.0.0.1:4173${route.path}`);
       await page.waitForLoadState("domcontentloaded");
       await expect(page.locator("main")).toBeVisible();
+      if (route.name === "home") {
+        // The loading screen also renders a main element. Wait for the homepage fixture.
+        await expect(page.getByTestId("home-trusted-by-section")).toBeVisible();
+      } else if (route.name === "sign-in") {
+        await expect(page.getByRole("textbox", { name: "Email address" })).toBeVisible();
+      } else if (route.name === "submit-test") {
+        await expect(page.getByRole("list", { name: "Progress" })).toBeVisible();
+      }
       await settleRouteImages(page);
       await expect(page).toHaveScreenshot(`${route.name}-${viewport.name}.png`, {
         animations: "disabled",

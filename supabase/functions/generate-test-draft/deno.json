@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "lib": [
+      "deno.window",
+      "dom",
+      "dom.iterable"
+    ]
+  },
+  "imports": {
+    "linkedom": "npm:linkedom@0.18.13",
+    "ipaddr.js": "npm:ipaddr.js@2.5.0",
+    "undici": "npm:undici@6.28.1"
+  },
+  "tasks": {
+    "test": "deno test --allow-env --allow-read *.test.ts",
+    "check": "deno check index.ts *.test.ts"
+  }
+}

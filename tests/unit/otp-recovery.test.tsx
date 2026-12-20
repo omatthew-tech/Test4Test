@@ -1,9 +1,11 @@
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AppStateProvider, useAppState } from "../../src/context/AppStateContext";
 import { getStoredOtpChallenge } from "../../src/lib/pendingSubmission";
 import { AUTH_UNAVAILABLE_MESSAGE } from "../../src/lib/authTransport";
+import { SignInPage } from "../../src/pages/SignInPage";
 
 const backend = vi.hoisted(() => ({ send: vi.fn(), verify: vi.fn() }));
 vi.mock("../../src/lib/analytics", () => ({
@@ -28,11 +30,12 @@ function Probe() {
   app = useAppState();
   return <output>{app.isLoading ? "loading" : "ready"}</output>;
 }
-async function mount() {
+async function mount(page?: ReactNode) {
   render(
     <MemoryRouter initialEntries={["/sign-in"]}>
       <AppStateProvider>
         <Probe />
+        {page}
       </AppStateProvider>
     </MemoryRouter>,
   );
@@ -44,7 +47,54 @@ beforeEach(() => {
   backend.send.mockReset();
   backend.verify.mockReset();
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+async function requestSignInCode() {
+  backend.send.mockResolvedValue({ error: null });
+  await mount(<SignInPage />);
+  vi.useFakeTimers();
+  fireEvent.change(screen.getByLabelText(/Email address/), {
+    target: { value: "member@example.test" },
+  });
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Send one-time code" }));
+  });
+  return screen.getByLabelText<HTMLInputElement>(/One-time passcode/);
+}
+
+it("keeps a sign-in code entered as soon as the field appears", async () => {
+  const input = await requestSignInCode();
+  expect(document.activeElement).toBe(input);
+  fireEvent.change(input, { target: { value: "123456" } });
+  const verify = screen.getByRole<HTMLButtonElement>("button", { name: "Verify and continue" });
+  expect(verify.disabled).toBe(false);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(5000);
+  });
+  expect(input.value).toBe("123456");
+  expect(verify.disabled).toBe(false);
+});
+
+it("preserves a replacement code entered while a resend is pending", async () => {
+  const input = await requestSignInCode();
+  fireEvent.change(input, { target: { value: "123456" } });
+  // Let the duplicate request window expire so this starts a second send.
+  vi.advanceTimersByTime(10000);
+  let finishSend!: (result: { error: null }) => void;
+  backend.send.mockReturnValueOnce(
+    new Promise((resolve) => {
+      finishSend = resolve;
+    }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Resend code" }));
+  fireEvent.change(input, { target: { value: "654321" } });
+  await act(async () => finishSend({ error: null }));
+  expect(input.value).toBe("654321");
+  expect(backend.send).toHaveBeenCalledTimes(2);
+});
 
 it("guides a new visitor from sign-in to signup without silently creating an account", async () => {
   backend.send.mockResolvedValue({

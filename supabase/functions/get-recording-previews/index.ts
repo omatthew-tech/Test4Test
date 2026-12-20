@@ -12,20 +12,13 @@ interface PreviewRequest {
   responseIds?: unknown;
 }
 
-interface SubmissionRow {
-  id: string;
-  product_name: string;
-}
-
 interface ResponseRow {
   feedback_source: string;
   id: string;
   submission_id: string;
   submitted_at: string;
   duration_seconds: number;
-  recording_bucket: string;
-  recording_path: string;
-  recording_expires_at: string | null;
+  submission: { user_id: string; product_name: string };
 }
 
 function normalizeResponseIds(value: unknown) {
@@ -78,31 +71,14 @@ Deno.serve(async (request) => {
 
   const payload = (await request.json().catch(() => ({}))) as PreviewRequest;
   const requestedResponseIds = normalizeResponseIds(payload.responseIds);
-  const { data: submissionData, error: submissionError } = await admin
-    .from("submissions")
-    .select("id, product_name")
-    .eq("user_id", user.id);
-
-  if (submissionError) {
-    return recordingJson({ error: submissionError.message }, 500);
-  }
-
-  const submissions = (submissionData ?? []) as SubmissionRow[];
-  const submissionById = new Map(submissions.map((submission) => [submission.id, submission]));
-  if (submissionById.size === 0) {
-    return recordingJson({
-      ok: true,
-      recordings: [],
-      expiresInSeconds: RECORDING_PREVIEW_CACHE_SECONDS,
-    });
-  }
-
+  // An inner join scopes the parent rows before the limit, even for owners
+  // with more submissions than one PostgREST page can return.
   let responseQuery = admin
     .from("test_responses")
     .select(
-      "id, submission_id, feedback_source, submitted_at, duration_seconds, recording_bucket, recording_path, recording_expires_at",
+      "id, submission_id, feedback_source, submitted_at, duration_seconds, submission:submissions!inner(user_id, product_name)",
     )
-    .in("submission_id", [...submissionById.keys()])
+    .eq("submission.user_id", user.id)
     .not("recording_bucket", "is", null)
     .not("recording_path", "is", null)
     .is("recording_deleted_at", null)
@@ -118,7 +94,9 @@ Deno.serve(async (request) => {
     return recordingJson({ error: responseError.message }, 500);
   }
 
-  const allResponses = (responseData ?? []) as ResponseRow[];
+  const allResponses = ((responseData ?? []) as unknown as ResponseRow[]).filter(
+    (row) => row.submission?.user_id === user.id,
+  );
   let access: Map<string, FeedbackAccess>;
   try {
     access = await receivedFeedbackAccess(
@@ -135,7 +113,7 @@ Deno.serve(async (request) => {
     .map((row) => ({
       responseId: row.id,
       submissionId: row.submission_id,
-      productName: submissionById.get(row.submission_id)?.product_name ?? "Recording",
+      productName: row.submission.product_name ?? "Recording",
       submittedAt: row.submitted_at,
       durationSeconds: row.duration_seconds,
       feedbackAccess: "locked",
@@ -157,7 +135,7 @@ Deno.serve(async (request) => {
     feedbackAccess: access.get(response.id) ?? "free",
     responseId: response.id,
     submissionId: response.submission_id,
-    productName: submissionById.get(response.submission_id)?.product_name ?? "Recording",
+    productName: response.submission.product_name ?? "Recording",
     submittedAt: response.submitted_at,
     durationSeconds: response.duration_seconds,
     thumbnailStatus: "ready",
