@@ -616,7 +616,6 @@ function Creator({
         setHasGeneratedSteps(true);
         requestAnimationFrame(() => document.getElementById("instruction-step-0")?.focus());
       } else {
-        setNotice("AI suggested app details. Check them before publishing.");
         go(2);
       }
     } catch (error) {
@@ -965,7 +964,7 @@ function Creator({
                 type="submit"
                 disabled={!!working}
                 loading={working === "details" || working === "publish"}
-                loadingLabel={working === "publish" ? "Creating test…" : "Reading app…"}
+                loadingLabel={working === "publish" ? "Creating test…" : "Generating test…"}
               >
                 {["Continue", "Review test", "Create my test"][currentStep]}{" "}
                 <ArrowRight size={16} aria-hidden="true" />
@@ -974,9 +973,11 @@ function Creator({
             <span className="ds-sr-only" role="status">
               {working === "publish"
                 ? "Creating test"
-                : working
-                  ? "Reading the public app page"
-                  : ""}
+                : working === "details"
+                  ? "Generating test"
+                  : working === "steps"
+                    ? "Reading the public app page"
+                    : ""}
             </span>
           </form>
         </Surface>
