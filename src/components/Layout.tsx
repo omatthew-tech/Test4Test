@@ -111,7 +111,9 @@ export function AppShell({
       ? [{ to: "/earn", label: "Earn", icon: <Coins /> }]
       : [
           { to: "/earn", label: "Earn", icon: <Coins /> },
-          { to: "/my-tests", label: "My tests", icon: <FolderOpen /> },
+          ...(currentUser?.isGuest
+            ? [{ to: "/my-tests", label: "My tests", icon: <FolderOpen /> }]
+            : []),
           { to: "/share", label: "Share", icon: <Share2 /> },
           { to: "/analytics", label: "Feedback", icon: <ChartNoAxesCombined /> },
         ];

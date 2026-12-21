@@ -18,7 +18,7 @@ the same shell while substituting member navigation; route URLs and navigation o
 contracts rather than styling choices.
 
 The public homepage and Get paid to test page share the same outlined Sign in link. Keep Get started in the tester page’s hero, outside the header.
-Founder navigation contains Earn, My tests, Share, and Feedback. Tester navigation contains Earn.
+Founder navigation contains Earn, Share, and Feedback. Guests also see My tests after Earn until they claim their test. Tester navigation contains Earn.
 Guest founders use Claim with email in place of Profile. Omit Sign out while the browser session is the only way to access the test.
 Messages belongs in the account dropdown and includes the total unread message count when positive.
 Both account types can open the private inbox and conversation routes. Secondary account destinations

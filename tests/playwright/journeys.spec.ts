@@ -897,12 +897,7 @@ for (const viewport of [
 
     if (viewport.width >= 768) {
       const navigation = page.getByRole("navigation", { name: "Primary" });
-      await expect(navigation.getByRole("link")).toHaveText([
-        "Earn",
-        "My tests",
-        "Share",
-        "Feedback",
-      ]);
+      await expect(navigation.getByRole("link")).toHaveText(["Earn", "Share", "Feedback"]);
       await expect(navigation.getByRole("link", { name: "Feedback" })).toHaveAttribute(
         "aria-current",
         "page",

@@ -169,5 +169,6 @@ test("signed-in creator publishes directly without email", async ({ page }) => {
   await page.getByRole("button", { name: "Review test" }).click();
   await page.getByRole("button", { name: "Create my test" }).click();
   await expect(page.getByRole("button", { name: "Go to Earn" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "My tests", exact: true })).toHaveCount(0);
   await expect(page.getByText("Skip for now")).toHaveCount(0);
 });

@@ -35,7 +35,6 @@ test("founder menu groups current navigation and all existing account destinatio
   const panel = await openNavigation(page);
   await expect(panel.getByRole("navigation", { name: "Primary" }).getByRole("link")).toHaveText([
     "Earn",
-    "My tests",
     "Share",
     "Feedback",
   ]);

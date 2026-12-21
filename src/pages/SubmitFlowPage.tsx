@@ -242,7 +242,6 @@ function Published({ test, first, guest }: { test: Submission; first: boolean; g
         ) : (
           <Cluster>
             <Button onClick={() => navigate("/earn")}>Go to Earn</Button>
-            <Link to="/my-tests">My tests</Link>
           </Cluster>
         )}
       </Stack>
