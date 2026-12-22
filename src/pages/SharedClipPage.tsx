@@ -43,8 +43,6 @@ export function SharedClipPage() {
   }, [hash, retry]);
   return (
     <AppShell eyebrowLabel={null} hideMemberChrome>
-      <title>Shared clip · Test4Test</title>
-      <meta name="robots" content="noindex, nofollow" />
       <meta name="referrer" content="no-referrer" />
       <Stack className={styles.content} gap="lg">
         <header className={styles.recordingHeader}>

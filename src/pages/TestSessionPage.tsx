@@ -37,6 +37,7 @@ import {
 } from "@test4test/design-system";
 import { AppShell } from "../components/Layout";
 import { useAppState } from "../context/AppStateContext";
+import { placeholderTestPath } from "../lib/routeTitle";
 import { consumeEarnPlacementSnapshot } from "../lib/earnPlacementCelebration";
 import { getOrderedAccessLinks } from "../lib/format";
 import {
@@ -1837,7 +1838,14 @@ export function TestSessionPage({
     return (
       <AppShell title="Test session" description="The test you're looking for could not be loaded.">
         <Surface>
-          <p>Try returning to the Earn page and choosing another live submission.</p>
+          {!revision && `/test/${routeTestRef}` === placeholderTestPath ? (
+            <p>
+              This link may be out of date. Ask the sender for a new link or{" "}
+              <Link to="/earn">browse available tests</Link>.
+            </p>
+          ) : (
+            <p>Try returning to the Earn page and choosing another live submission.</p>
+          )}
         </Surface>
       </AppShell>
     );

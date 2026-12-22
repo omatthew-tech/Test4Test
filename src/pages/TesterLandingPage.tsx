@@ -2,12 +2,14 @@ import { ArrowRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button, Card } from "@test4test/design-system";
 import { AppShell } from "../components/Layout";
+import { testerMetadata, usePageMetadata } from "../lib/pageMetadata";
 import styles from "./TesterLandingPage.module.css";
 
 const earningsLine =
   "M6 92 C16 92 20 83 36 83 C51 83 57 87 71 83 S90 68 109 68 C124 68 129 77 151 76 C171 75 181 53 199 53 S220 57 236 54 C254 51 265 35 278 34 S304 45 321 42 C333 40 343 25 360 25 C375 25 385 27 396 19 S407 10 414 8";
 
 export function TesterLandingPage() {
+  usePageMetadata(testerMetadata);
   const navigate = useNavigate();
 
   return (

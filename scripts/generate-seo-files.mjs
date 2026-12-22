@@ -30,6 +30,11 @@ const urls = [
     priority: "1.0",
   },
   {
+    loc: `${siteUrl}/get-paid-to-test`,
+    changefreq: "monthly",
+    priority: "0.7",
+  },
+  {
     loc: `${siteUrl}/blog`,
     changefreq: "weekly",
     priority: "0.8",

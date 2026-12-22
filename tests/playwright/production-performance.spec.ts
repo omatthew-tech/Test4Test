@@ -285,11 +285,137 @@ test("production preview keeps missing JavaScript assets as 404s", async ({ requ
   expect((await request.get("/assets/missing-chunk.js")).status()).toBe(404);
 });
 
+const comparisonPath = "/blog/top-5-free-user-testing-platforms-2026";
+const publicPages = ["/", "/get-paid-to-test", "/blog", comparisonPath];
+
+test("public and app metadata follow navigation without leaking across pages", async ({ page }) => {
+  await page.goto("/");
+  const canonical = page.locator('link[rel="canonical"]');
+  const robots = page.locator('meta[name="robots"]');
+  await page.getByRole("link", { name: "Compare free user testing options" }).click();
+  await expect(page.locator("article h1")).toContainText("User Testing Platforms");
+  await expect(canonical).toHaveAttribute("href", `https://test4test.io${comparisonPath}`);
+  await expect(page.locator('meta[property="og:title"]')).toHaveCount(1);
+  await page.getByRole("link", { name: "Sign in", exact: true }).first().click();
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await expect(canonical).toHaveCount(0);
+  await page.getByRole("link", { name: "Test4Test home" }).first().click();
+  await expect(canonical).toHaveAttribute("href", "https://test4test.io/");
+  await expect(robots).toHaveCount(0);
+  await expect(page.locator('meta[name="description"]')).toHaveCount(1);
+});
+
+test("only the placeholder invitation gets a recovery link and search exclusion", async ({
+  page,
+}) => {
+  await page.goto("/test/your-test");
+  await expect(page.getByRole("link", { name: "browse available tests" })).toHaveAttribute(
+    "href",
+    "/earn",
+  );
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  await page.goto("/test/another-test");
+  await expect(page.getByText("Try returning to the Earn page", { exact: false })).toBeVisible();
+  await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+});
+
+test("shared clips have one title and one directive after rendering", async ({ page }) => {
+  await page.goto("/clips/shared");
+  await expect(page.getByRole("heading", { name: "View clip" })).toBeVisible();
+  await expect(page.locator("head title")).toHaveCount(1);
+  await expect(page).toHaveTitle("Shared clip | Test4Test");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  await expect(page.locator('meta[name="referrer"]')).toHaveAttribute("content", "no-referrer");
+});
+
+test("the sitemap lists public content with unique metadata and accessible links", async ({
+  request,
+}) => {
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  const titles = new Set<string>();
+  const descriptions = new Set<string>();
+  for (const path of publicPages) {
+    const url = `https://test4test.io${path}`;
+    expect(sitemap).toContain(`<loc>${url}</loc>`);
+    const response = await request.get(path);
+    expect(response.status()).toBe(200);
+    const html = await response.text();
+    expect(html).not.toContain("noindex");
+    expect(html.match(/<h1\b/g)).toHaveLength(1);
+    expect(html.match(/rel="canonical"/g)).toHaveLength(1);
+    expect(html).toContain(`rel="canonical" href="${url}"`);
+    for (const name of [
+      "og:title",
+      "og:description",
+      "og:url",
+      "og:image",
+      "twitter:title",
+      "twitter:description",
+      "twitter:image",
+    ]) {
+      expect(html.split(`="${name}"`)).toHaveLength(2);
+    }
+    expect(html).toContain(`property="og:url" content="${url}"`);
+    const title = html.match(/<title>(.*?)<\/title>/)?.[1];
+    const description = html.match(/<meta name="description" content="([^"]+)"/)?.[1];
+    expect(title).toBeTruthy();
+    expect(description).toBeTruthy();
+    titles.add(title!);
+    descriptions.add(description!);
+    if (path === "/" || path === "/blog") expect(html).toContain(`href="${comparisonPath}"`);
+    if (path === "/") {
+      expect(title).toBe("Free User Testing for Apps and Websites | Test4Test");
+      expect(description).toBe(
+        "Watch real people try your app, website or prototype. Invite your own testers for free or earn credits by testing someone else’s app.",
+      );
+      expect(html).toContain("The only 100% free UX platform");
+      expect(html).toContain("Compare free user testing options");
+    }
+    if (path === comparisonPath) {
+      expect(html).toContain('"@type":"BlogPosting"');
+      expect(html).toContain("Which platforms include testers for free?");
+      expect(html).toContain("If you just vibe coded your first app");
+      expect(html).toContain("Top 5 Free User Testing Platforms in 2026");
+    }
+  }
+  expect(titles.size).toBe(publicPages.length);
+  expect(descriptions.size).toBe(publicPages.length);
+});
+
+test("app deep links stay usable and missing pages return 404 without homepage content", async ({
+  request,
+}) => {
+  for (const path of [
+    "/sign-in",
+    "/email-access",
+    "/test/your-test",
+    "/test/your-test/",
+    "/test/example",
+    "/test/example/success",
+    "/messages/example",
+    "/my-tests/example",
+    "/submissions/example/revise",
+    "/submit",
+    "/get-paid-to-test/signup",
+    "/gameDetails/24",
+    "/blog/not-published",
+    "/missing-page",
+  ]) {
+    const response = await request.get(path);
+    expect(response.status(), path).toBe(
+      ["/gameDetails/24", "/blog/not-published", "/missing-page"].includes(path) ? 404 : 200,
+    );
+    const html = await response.text();
+    const excluded =
+      response.status() === 404 || path.startsWith("/test/your-test") || path === "/email-access";
+    expect(html.includes('name="robots" content="noindex'), path).toBe(excluded);
+    expect(html).not.toContain("home-hero-title");
+  }
+});
+
 for (const width of [390, 1440])
-  for (const path of ["/blog", "/blog/top-5-free-user-testing-platforms-2026"]) {
-    test(`production hydration retains existing article DOM at ${width}: ${path}`, async ({
-      page,
-    }) => {
+  for (const path of publicPages) {
+    test(`production hydration retains public content at ${width}: ${path}`, async ({ page }) => {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(error.message));
@@ -306,6 +432,13 @@ for (const width of [390, 1440])
       });
       await page.goto(path, { waitUntil: "commit" });
       await expect(page.locator("h1")).toBeVisible();
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+        "href",
+        `https://test4test.io${path}`,
+      );
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
       const original = await page.locator("h1").elementHandle();
       release();
       await page.waitForFunction(() =>

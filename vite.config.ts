@@ -25,6 +25,7 @@ export default defineConfig({
     entries: ["index.html"],
   },
   build: {
+    manifest: true,
     // Keep fresh URLs after the Windows asset-directory casing correction.
     assetsDir: "assets/earn-activation-v1",
   },

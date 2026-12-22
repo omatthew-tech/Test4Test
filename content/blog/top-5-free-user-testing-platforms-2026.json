@@ -34,11 +34,34 @@
     },
     {
       "type": "paragraph",
+      "text": "If you just vibe coded your first app, try giving someone one goal. For a trip planner, ask them to plan a weekend away and share it with a friend. Watch where they pause before you tell them where to click."
+    },
+    {
+      "type": "paragraph",
       "text": "So..."
     },
     {
       "type": "paragraph",
       "text": "Here are my favorite free user testing platforms to help get your app off the ground."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Which platforms include testers for free?"
+    },
+    {
+      "type": "paragraph",
+      "text": "We make Test4Test, one of the tools below. We checked the public offers on December 22, 2026. I’ve included my experience with Userbrain and Listen Labs so you can see how the trials worked in practice."
+    },
+    {
+      "type": "list",
+      "items": [
+        "Test4Test lets you exchange tests for recordings or invite your own testers for free.",
+        "Userbrain includes two panel testers in a 30-day trial.",
+        "Lyssna includes 15 responses from people you invite. Recruiting through its panel costs extra.",
+        "Lookback may offer a trial on request. Check the terms before planning a free study.",
+        "Listen Labs runs interviews with AI. It offered free interviews when I tried it, but I couldn’t confirm a current free allowance."
+      ]
     },
     {
       "type": "heading",
@@ -180,5 +203,6 @@
       "type": "paragraph",
       "text": "In conclusion, Test4Test takes the cake for accessing a large tester community and accessing a live recording feature within seconds of signing up. Userbrain is not far behind. They offer two free unmoderated user testing sessions, and you do not have to pay at all. Lastly, Listen Labs is extremely useful for primary research. Although it does not offer user recordings yet, conducting automated AI interviews with real participants in seconds is honestly amazing."
     }
-  ]
+  ],
+  "updatedAt": "2026-12-22"
 }

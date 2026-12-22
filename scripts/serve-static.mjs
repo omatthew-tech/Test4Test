@@ -1,4 +1,4 @@
-import { createReadStream, existsSync, statSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -28,11 +28,24 @@ export function createStaticServer(directoryInput, portInput, { spaFallback = fa
     throw new Error(`Invalid static-server port: ${portInput ?? ""}`);
   }
 
+  // Mirror the generated Cloudflare app rewrites in production browser tests.
+  const redirects = join(directory, "_redirects");
+  const rewrites =
+    spaFallback && existsSync(redirects)
+      ? readFileSync(redirects, "utf8")
+          .trim()
+          .split(/\r?\n/)
+          .map((line) => {
+            const [path, destination] = line.split(" ");
+            return { pattern: new RegExp(`^${path.replace(/:\w+/g, "[^/]+")}$`), destination };
+          })
+      : [];
   const server = createServer((request, response) => {
     const requestPath = decodeURIComponent(
       new URL(request.url ?? "/", "http://localhost").pathname,
     );
-    const relativePath = normalize(requestPath).replace(/^[/\\]+/, "");
+    const rewrite = rewrites.find(({ pattern }) => pattern.test(requestPath));
+    const relativePath = normalize(rewrite?.destination ?? requestPath).replace(/^[/\\]+/, "");
     let filePath = resolve(join(directory, relativePath || "index.html"));
 
     if (filePath !== directory && !filePath.startsWith(`${directory}${sep}`)) {
@@ -42,18 +55,17 @@ export function createStaticServer(directoryInput, portInput, { spaFallback = fa
     if (existsSync(filePath) && statSync(filePath).isDirectory()) {
       filePath = join(filePath, "index.html");
     }
+    let status = 200;
     if (!existsSync(filePath) || !statSync(filePath).isFile()) {
-      // Match the live Worker's SPA routes without masking missing asset files.
-      if (spaFallback && request.method === "GET" && !extname(requestPath)) {
-        filePath = join(directory, "index.html");
-      }
+      status = 404;
+      if (spaFallback && !extname(requestPath)) filePath = join(directory, "404.html");
       if (!existsSync(filePath) || !statSync(filePath).isFile()) {
         response.writeHead(404).end("Not found");
         return;
       }
     }
 
-    response.writeHead(200, {
+    response.writeHead(status, {
       "Content-Type": contentTypes[extname(filePath).toLowerCase()] ?? "application/octet-stream",
       "Cache-Control": "no-store",
     });

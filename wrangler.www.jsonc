@@ -1,0 +1,8 @@
+{
+  // A separate redirect-only Worker keeps the apex site on static asset delivery.
+  "name": "test4test-www-redirect",
+  "main": "scripts/redirect-www.mjs",
+  "compatibility_date": "2026-03-27",
+  "workers_dev": false,
+  "routes": [{ "pattern": "www.test4test.io", "custom_domain": true }],
+}

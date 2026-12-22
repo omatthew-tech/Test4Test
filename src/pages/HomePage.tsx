@@ -33,28 +33,11 @@ import {
   loadHomeTrustedSubmissions,
   selectFixtureHomeTrustedSubmissions,
 } from "../lib/homeTrustedSubmissions";
-import {
-  defaultImage,
-  getAbsoluteUrl,
-  siteTitle,
-  siteUrl,
-  usePageMetadata,
-} from "../lib/pageMetadata";
+import { homeMetadata, usePageMetadata } from "../lib/pageMetadata";
 import { validateDestination } from "../lib/testCreator";
 import { getSubmitFlowResume } from "../lib/pendingSubmission";
 import styles from "./HomePage.module.css";
 import { useHomeSubmittedTestCount } from "./useHomeSubmittedTestCount";
-
-const homeOrganizationJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Organization",
-  name: siteTitle,
-  url: siteUrl,
-  logo: {
-    "@type": "ImageObject",
-    url: getAbsoluteUrl(defaultImage),
-  },
-};
 
 // Retained for possible future reuse. Vite removes these false branches from production builds.
 const showRetiredHomeSections = false;
@@ -738,8 +721,17 @@ function HomeManagedRecruitmentSection({ onTryNow }: { onTryNow: () => void }) {
 const homeFaq = [
   {
     question: "Is Test4Test free to use?",
-    answer:
-      'Yes. Test4Test is 100% free. You can recruit, view and export as many usability tests as you want. There are currently no limits. We believe that user feedback is the new "code" in the AI era and everyone should have access to it.',
+    answer: (
+      <>
+        {
+          'Yes. Test4Test is 100% free. You can recruit, view and export as many usability tests as you want. There are currently no limits. We believe that user feedback is the new "code" in the AI era and everyone should have access to it.'
+        }{" "}
+        <Link to="/blog/top-5-free-user-testing-platforms-2026">
+          Compare free user testing options
+        </Link>
+        .
+      </>
+    ),
   },
   {
     question: "Can I test a prototype before I launch?",
@@ -865,19 +857,16 @@ function HeroIllustration() {
 }
 
 export function HomePage() {
-  usePageMetadata({
-    canonicalPath: "/",
-    image: defaultImage,
-    jsonLd: homeOrganizationJsonLd,
-  });
+  usePageMetadata(homeMetadata);
 
   const [url, setUrl] = useState("");
   const [error, setError] = useState("");
   const summary = useRef<HTMLDivElement>(null);
   const [resume] = useState(getSubmitFlowResume);
   const [trustedSubmissions, setTrustedSubmissions] = useState<HomeTrustedSubmission[]>([]);
-  const { state, currentUser, isConfigured } = useAppState();
+  const { state, currentUser, isConfigured, isLoading } = useAppState();
   const hasResumeSubmission =
+    !isLoading &&
     resume &&
     ((resume.ownerId ?? null) === (currentUser?.id ?? null) ||
       (currentUser?.isGuest && !resume.ownerId));

@@ -3,7 +3,7 @@ import { useEffect } from "react";
 export const siteTitle = "Test4Test";
 export const siteUrl = "https://test4test.io";
 export const defaultDescription =
-  "A Free User Testing Platform where founders exchange meaningful feedback";
+  "Watch real people try your app, website or prototype. Invite your own testers for free or earn credits by testing someone else’s app.";
 export const defaultImage = "/brand/test4test-social-card.png";
 
 export interface PageMetadata {
@@ -11,16 +11,38 @@ export interface PageMetadata {
   description?: string;
   canonicalPath?: string;
   image?: string;
+  imageAlt?: string;
   noindex?: boolean;
   type?: "website" | "article";
   jsonLd?: Record<string, unknown>;
 }
+
+export const homeMetadata: PageMetadata = {
+  title: "Free User Testing for Apps and Websites",
+  description: defaultDescription,
+  canonicalPath: "/",
+  jsonLd: {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: siteTitle,
+    url: siteUrl,
+    logo: { "@type": "ImageObject", url: getAbsoluteUrl(defaultImage) },
+  },
+};
+
+export const testerMetadata: PageMetadata = {
+  title: "Get paid to test",
+  description:
+    "Signing up is free and only takes a minute. Complete two credited tests and receive two 5-star ratings to unlock paid tests.",
+  canonicalPath: "/get-paid-to-test",
+};
 
 export interface ResolvedPageMetadata {
   title: string;
   description: string;
   canonicalUrl: string;
   imageUrl?: string;
+  imageAlt?: string;
   noindex: boolean;
   type: "website" | "article";
   jsonLd?: Record<string, unknown>;
@@ -87,6 +109,7 @@ export function resolvePageMetadata(
     canonicalPath,
     description,
     image,
+    imageAlt,
     jsonLd,
     noindex = false,
     title,
@@ -103,6 +126,7 @@ export function resolvePageMetadata(
     description: resolvedDescription,
     canonicalUrl: getAbsoluteUrl(canonicalPath ?? fallbackPath),
     imageUrl: getAbsoluteUrl(resolvedImage),
+    imageAlt: imageAlt ?? (resolvedImage === defaultImage ? "Test4Test logo" : undefined),
     noindex,
     type,
     jsonLd,
@@ -113,6 +137,7 @@ export function usePageMetadata({
   canonicalPath,
   description,
   image,
+  imageAlt,
   jsonLd,
   noindex = false,
   title,
@@ -124,7 +149,7 @@ export function usePageMetadata({
     }
 
     const resolvedMetadata = resolvePageMetadata(
-      { canonicalPath, description, image, jsonLd, noindex, title, type },
+      { canonicalPath, description, image, imageAlt, jsonLd, noindex, title, type },
       window.location.pathname,
     );
     const metaDescription = getMetaDescriptionElement();
@@ -151,6 +176,14 @@ export function usePageMetadata({
       removeMetadataElement('meta[name="twitter:image"]');
     }
 
+    if (resolvedMetadata.imageAlt) {
+      getOrCreateMeta("property", "og:image:alt").content = resolvedMetadata.imageAlt;
+      getOrCreateMeta("name", "twitter:image:alt").content = resolvedMetadata.imageAlt;
+    } else {
+      removeMetadataElement('meta[property="og:image:alt"]');
+      removeMetadataElement('meta[name="twitter:image:alt"]');
+    }
+
     if (resolvedMetadata.noindex) {
       getOrCreateMeta("name", "robots").content = "noindex, nofollow";
     } else {
@@ -169,7 +202,7 @@ export function usePageMetadata({
 
     return () => {
       document.title = siteTitle;
-      getMetaDescriptionElement().content = defaultDescription;
+      removeMetadataElement('meta[name="description"]');
       removeMetadataElement('link[rel="canonical"]');
       removeMetadataElement('meta[property="og:site_name"]');
       removeMetadataElement('meta[property="og:title"]');
@@ -177,6 +210,8 @@ export function usePageMetadata({
       removeMetadataElement('meta[property="og:url"]');
       removeMetadataElement('meta[property="og:type"]');
       removeMetadataElement('meta[property="og:image"]');
+      removeMetadataElement('meta[property="og:image:alt"]');
+      removeMetadataElement('meta[name="twitter:image:alt"]');
       removeMetadataElement('meta[name="twitter:card"]');
       removeMetadataElement('meta[name="twitter:title"]');
       removeMetadataElement('meta[name="twitter:description"]');
@@ -184,5 +219,5 @@ export function usePageMetadata({
       removeMetadataElement('meta[name="robots"]');
       removeMetadataElement('script[data-page-json-ld="true"]');
     };
-  }, [canonicalPath, description, image, jsonLd, noindex, title, type]);
+  }, [canonicalPath, description, image, imageAlt, jsonLd, noindex, title, type]);
 }

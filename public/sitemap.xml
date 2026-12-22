@@ -6,13 +6,18 @@
     <priority>1.0</priority>
   </url>
   <url>
+    <loc>https://test4test.io/get-paid-to-test</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://test4test.io/blog</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://test4test.io/blog/top-5-free-user-testing-platforms-2026</loc>
-    <lastmod>2026-06-18</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>

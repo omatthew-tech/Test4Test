@@ -110,10 +110,12 @@ function RouteLoading() {
   );
 }
 
-function RootPage() {
+function RootPage({ page }: { page?: ComponentType }) {
   const { currentUser, isLoading } = useAppState();
+  const Page = page ?? HomePage;
 
-  if (isLoading) {
+  // Keep the public HTML in place until the account lookup resolves.
+  if (isLoading && !page) {
     return <RouteLoading />;
   }
 
@@ -121,7 +123,7 @@ function RootPage() {
     return <Navigate to="/banned" replace />;
   }
 
-  return currentUser ? <Navigate to="/earn" replace /> : <HomePage />;
+  return currentUser ? <Navigate to="/earn" replace /> : <Page />;
 }
 
 function AppStateBoundary({ children }: { children: ReactElement }) {
@@ -152,11 +154,17 @@ function AppStateBoundary({ children }: { children: ReactElement }) {
   );
 }
 
-function BanRedirectRoute({ children }: { children: ReactElement }) {
+function BanRedirectRoute({
+  children,
+  publicLanding = false,
+}: {
+  children: ReactElement;
+  publicLanding?: boolean;
+}) {
   const { pathname } = useLocation();
   const { currentUser, isLoading } = useAppState();
 
-  if (isLoading) {
+  if (isLoading && !publicLanding) {
     return <RouteLoading />;
   }
 
@@ -259,13 +267,18 @@ function LegacyResultsRedirect() {
 export default function App({
   prerenderPath,
   blogPages,
+  homePage,
+  testerPage,
 }: {
   prerenderPath?: string;
-  blogPages?: { index: ComponentType; post: ComponentType };
+  blogPages?: { index?: ComponentType; post?: ComponentType };
+  homePage?: ComponentType;
+  testerPage?: ComponentType;
 } = {}) {
   const Router = prerenderPath ? MemoryRouter : BrowserRouter;
   const BlogIndex = blogPages?.index ?? BlogPage;
   const BlogPost = blogPages?.post ?? BlogPostPage;
+  const TesterPage = testerPage ?? TesterLandingPage;
   useLayoutEffect(() => {
     if (prerenderPath || (import.meta.env.DEV && import.meta.env.VITE_DS_FIXTURES === "1")) return;
     return installEarnVisitActivity();
@@ -300,7 +313,7 @@ export default function App({
                     </AuthenticatedRoute>
                   }
                 />
-                <Route path="/" element={<RootPage />} />
+                <Route path="/" element={<RootPage page={homePage} />} />
                 <Route
                   path="/sign-in"
                   element={
@@ -328,8 +341,8 @@ export default function App({
                 <Route
                   path="/get-paid-to-test"
                   element={
-                    <BanRedirectRoute>
-                      <TesterLandingPage />
+                    <BanRedirectRoute publicLanding={Boolean(testerPage)}>
+                      <TesterPage />
                     </BanRedirectRoute>
                   }
                 />

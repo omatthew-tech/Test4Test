@@ -5,6 +5,15 @@ import { captureEmailAccessToken } from "./lib/emailAccessBootstrap";
 
 const root = document.getElementById("root")!;
 
+async function loadPublicPage(route: string) {
+  if (route === "/") return { homePage: (await import("./pages/HomePage")).HomePage };
+  if (route === "/get-paid-to-test")
+    return { testerPage: (await import("./pages/TesterLandingPage")).TesterLandingPage };
+  if (route === "/blog")
+    return { blogPages: { index: (await import("./pages/BlogPage")).BlogPage } };
+  return { blogPages: { post: (await import("./pages/BlogPostPage")).BlogPostPage } };
+}
+
 async function start() {
   if (/^\/email-access\/?$/.test(window.location.pathname)) {
     const credential = { token: captureEmailAccessToken() };
@@ -28,27 +37,26 @@ async function start() {
     );
     return;
   }
-  // Keep server-rendered blog content visible throughout hydration. Other entry
+  // Keep public content visible throughout hydration. Other entry
   // points can show the shared, cached loader while the application chunk loads.
-  const clientRoot = root.dataset.prerenderedRoute ? null : ReactDOM.createRoot(root);
+  const route = root.dataset.prerenderedRoute;
+  const hydrate = route && route === (window.location.pathname.replace(/\/+$/, "") || "/");
+  const clientRoot = hydrate ? null : ReactDOM.createRoot(root);
   clientRoot?.render(
     <main>
       <h1 className="ds-sr-only">Loading page</h1>
       <LoadingIndicator variant="page" />
     </main>,
   );
-  const { default: App } = await import("./App");
-  if (root.dataset.prerenderedRoute) {
-    // Resolve the prerendered route before hydration so existing article content
-    // is never replaced by a lazy-route fallback.
-    const [{ BlogPage }, { BlogPostPage }] = await Promise.all([
-      import("./pages/BlogPage"),
-      import("./pages/BlogPostPage"),
-    ]);
+  const [{ default: App }, pages] = await Promise.all([
+    import("./App"),
+    hydrate ? loadPublicPage(route) : {},
+  ]);
+  if (hydrate) {
     ReactDOM.hydrateRoot(
       root,
       <React.StrictMode>
-        <App blogPages={{ index: BlogPage, post: BlogPostPage }} />
+        <App {...pages} />
       </React.StrictMode>,
     );
   } else {

@@ -47,6 +47,7 @@ export function getBlogIndexPageMetadata(posts = getPublishedBlogPosts()): PageM
     description: "Usability tips and tricks for every day founders.",
     canonicalPath: "/blog",
     image: firstPost?.previewImage?.src ?? firstPost?.coverImage?.src,
+    imageAlt: firstPost?.previewImage?.alt ?? firstPost?.coverImage?.alt,
     type: "website",
   };
 }
@@ -66,6 +67,7 @@ export function getBlogPostPageMetadata(post: BlogPost | null): PageMetadata {
     description: post.metaDescription ?? post.excerpt,
     canonicalPath: getBlogPostCanonicalPath(post),
     image: getPostSeoImage(post)?.src,
+    imageAlt: getPostSeoImage(post)?.alt,
     jsonLd: buildBlogPostingJsonLd(post),
     noindex: post.noindex,
     type: "article",
